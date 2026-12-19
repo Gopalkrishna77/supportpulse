@@ -4,7 +4,7 @@ Status: **agreed** · 19 December 2026
 
 ## 1. Overview
 
-The same shape as InvoiceGuard and StockPilot: one Spring Boot application (a modular monolith), one PostgreSQL database and a separate React front end. Email in and out, SLA checks and notifications run inside the application as background jobs.
+The same shape as InvoiceGuard and SupportPulse: one Spring Boot application (a modular monolith), one PostgreSQL database and a separate React front end. Email in and out, SLA checks and notifications run inside the application as background jobs.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
 
 ## 2. Stack
 
-Java 21, Spring Boot 4.1, PostgreSQL 16, Flyway, Spring Security with Spring Session JDBC, React 19 in **JavaScript**, Vite, Tailwind CSS, TanStack Query, JUnit, Vitest and Playwright: the versions StockPilot runs today.
+Java 21, Spring Boot 4.1, PostgreSQL 16, Flyway, Spring Security with Spring Session JDBC, React 19 in **JavaScript**, Vite, Tailwind CSS, TanStack Query, JUnit, Vitest and Playwright: the versions SupportPulse runs today.
 
 | New need | Choice | Reason |
 |---|---|---|
@@ -27,7 +27,7 @@ Java 21, Spring Boot 4.1, PostgreSQL 16, Flyway, Spring Security with Spring Ses
 | Attachments | Stored in PostgreSQL (`bytea`), 5 MB each | Render's free disk is wiped on every deploy; a separate object store would add a third account. Revisit for real customers |
 | Live updates | Polling every 20 seconds on queues and open tickets | Free hosting sleeps; WebSockets add little at this size |
 
-## 3. Reused from StockPilot
+## 3. Reused from SupportPulse
 
 Copied in milestone 1 and renamed. Each project stays independent.
 
@@ -41,7 +41,7 @@ Copied in milestone 1 and renamed. Each project stays independent.
 
 ## 4. Free hosting
 
-Netlify (web app), Render (API, free, Singapore) and Neon (database, free): one new service of each, nothing shared with the other projects. Demo sandboxes are sized to Neon's 0.5 GB: about 600 tickets each, well under StockPilot's 10 MB.
+Netlify (web app), Render (API, free, Singapore) and Neon (database, free): one new service of each, nothing shared with the other projects. Demo sandboxes are sized to Neon's 0.5 GB: about 600 tickets each, well under SupportPulse's 10 MB.
 
 ## 5. Code layout
 
