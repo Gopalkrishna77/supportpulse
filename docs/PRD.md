@@ -1,6 +1,6 @@
 # SupportPulse: Product Requirements
 
-Status: **draft for approval** · 19 December 2026 · Source: [SPEC.md](SPEC.md)
+Status: **agreed** · 19 December 2026 · Source: [SPEC.md](SPEC.md)
 
 ## 1. What it is
 

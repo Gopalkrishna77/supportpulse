@@ -1,10 +1,10 @@
 # SupportPulse: Plan and progress
 
-Status: **draft for approval** · 19 December 2026
+Status: **agreed** · 19 December 2026
 
 ## Now
 - **Stage:** planning (specification, requirements, architecture and milestones written)
-- **Next action:** agree the plan and the demo business, then milestone 1
+- **Next action:** milestone 1, foundation
 
 ## Milestones
 
@@ -53,4 +53,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 
 | Date | Done | Tested | Known issues / next |
 |---|---|---|---|
-| 2026-12-19 | Specification copied from the prompt pack; requirements, architecture and milestones drafted | Nothing to test yet | Waiting for approval of the plan and demo business |
+| 2026-12-19 | Specification copied from the prompt pack; requirements, architecture and milestones agreed; demo business Cloudharbor (London and Toronto teams) agreed; repository created | Nothing to test yet | Next: milestone 1 |

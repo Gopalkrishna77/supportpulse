@@ -1,6 +1,6 @@
 # SupportPulse: Architecture
 
-Status: **draft for approval** · 19 December 2026
+Status: **agreed** · 19 December 2026
 
 ## 1. Overview
 
