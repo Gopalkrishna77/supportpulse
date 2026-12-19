@@ -19,8 +19,15 @@ for (const colorScheme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Try the live demo' }).click()
     await expect(page.getByRole('heading', { name: 'Welcome, Demo' })).toBeVisible({ timeout: 30_000 })
 
-    // Detail pages join this list as the features that have them are built.
-    const details = []
+    const tickets = await (await page.request.get('/api/v1/tickets?queue=ALL&size=100')).json()
+    const companies = await (await page.request.get('/api/v1/companies?size=1')).json()
+    const contacts = await (await page.request.get('/api/v1/contacts?size=1')).json()
+    const details = [
+      `/tickets/${tickets.items.find((t) => t.status === 'ESCALATED').id}`,
+      `/tickets/${tickets.items.find((t) => t.status === 'CLOSED').id}`,
+      `/customers/companies/${companies.items[0].id}`,
+      `/customers/contacts/${contacts.items[0].id}`,
+    ]
     for (const path of [...PAGES, ...details]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

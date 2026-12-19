@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 1 (foundation) done
-- **Next action:** milestone 2, customers, teams and tickets
+- **Stage:** milestone 2 (customers, teams and tickets) done
+- **Next action:** milestone 3, conversation (replies, internal notes, attachments, saved replies, merging)
 
 ## Milestones
 
@@ -47,6 +47,13 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-19 | The organisation's number prefix is for tickets (CH- in the demo) |
 | 2026-12-19 | Brand colour teal (#0e5c63 light, #6cc9cf dark), at least 6.6:1 against every surface it is used on; chart and status colours as in StockPilot |
 | 2026-12-19 | The copied deploy scripts are switched off until SupportPulse has its own Render service and Netlify site, so they can never deploy over StockPilot |
+| 2026-12-19 | Ticket statuses move only along allowed steps (New → Open/Pending/Escalated/Resolved; Resolved → Open or Closed; Closed is final). Resolved tickets close themselves after 5 days |
+| 2026-12-19 | Every change to a ticket carries its version; a change based on an old version is refused with "someone else changed this ticket", so nobody overwrites a colleague |
+| 2026-12-19 | Assignees must be active admins, team leads or agents in the ticket's team. Agents may only take unassigned tickets or hand back their own; team leads and admins assign anyone in the team |
+| 2026-12-19 | Ticket history is permanent (database trigger). The demo records each step at its own past time instead of editing history afterwards |
+| 2026-12-19 | Contacts join a company automatically when their email domain matches it |
+| 2026-12-19 | Admins create and archive teams; team leads edit the teams they are on. Nobody leaves a team while tickets in it are assigned to them |
+| 2026-12-19 | Customers (portal accounts) are refused by every staff endpoint, checked on the server |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -59,3 +66,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 |---|---|---|---|
 | 2026-12-19 | Specification copied from the prompt pack; requirements, architecture and milestones agreed; demo business Cloudharbor (London and Toronto teams) agreed; repository created | Nothing to test yet | Next: milestone 1 |
 | 2026-12-19 | Milestone 1: StockPilot's foundation copied and renamed (sign-in, team, audit log, demo sandboxes, mail outbox, UI kit, CI, scripts); inventory modules removed; SupportPulse roles and permissions; ticket prefix; teal brand and pulse logo; Cloudharbor demo with its eight support staff; own local databases | 69 back-end, 22 front-end and 5 browser tests passed locally, including accessibility on every page in light and dark mode; screens checked by eye | The dashboard is a getting-started page until tickets exist |
+| 2026-12-19 | Milestone 2: customer companies and people (matched by email domain), support teams and members, categories routed to teams, tags; tickets with numbers, statuses, priorities, assignment rules, permanent history and auto-close; queues with counts, filters, search and sorting; Cloudharbor demo with 2 teams, 8 categories, 10 companies and 29 tickets over three weeks | 76 back-end, 25 front-end and 6 browser tests passed locally, including accessibility on every new page in light and dark mode; screens checked by eye | Replies and internal notes come in milestone 3 |

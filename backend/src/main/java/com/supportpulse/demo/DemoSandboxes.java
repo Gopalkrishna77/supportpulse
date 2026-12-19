@@ -22,6 +22,16 @@ class DemoSandboxes {
 
 	/** Children before parents. Each statement is limited to the one organisation. */
 	private static final List<String> DELETES = List.of(
+			"DELETE FROM ticket_event WHERE organization_id = :org",
+			"DELETE FROM ticket_tag WHERE organization_id = :org",
+			"DELETE FROM ticket WHERE organization_id = :org",
+			"DELETE FROM ticket_sequence WHERE organization_id = :org",
+			"DELETE FROM tag WHERE organization_id = :org",
+			"DELETE FROM ticket_category WHERE organization_id = :org",
+			"DELETE FROM team_member WHERE organization_id = :org",
+			"DELETE FROM team WHERE organization_id = :org",
+			"DELETE FROM contact WHERE organization_id = :org",
+			"DELETE FROM customer_company WHERE organization_id = :org",
 			"DELETE FROM email_message WHERE organization_id = :org",
 			"DELETE FROM invitation WHERE organization_id = :org",
 			"DELETE FROM audit_event WHERE organization_id = :org",

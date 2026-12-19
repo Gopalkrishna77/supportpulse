@@ -1,5 +1,19 @@
 import { useMutation } from '@tanstack/react-query'
-import { Building2, LayoutDashboard, LogOut, Mail, Menu, ScrollText, Sparkles, Users, X } from 'lucide-react'
+import {
+  Building,
+  Building2,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  ScrollText,
+  Sparkles,
+  Tags,
+  Users,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
@@ -34,14 +48,19 @@ export function RequireAuth() {
 function navigationFor(me) {
   return [
     {
-      // Tickets, customers and the rest join this list milestone by milestone.
-      items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true }],
+      items: [
+        { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+        { to: '/tickets', label: 'Tickets', icon: Inbox },
+        { to: '/customers', label: 'Customers', icon: Building },
+      ],
     },
     {
       title: 'Settings',
       items: [
         { to: '/settings/organization', label: 'Organisation', icon: Building2 },
         { to: '/settings/team', label: 'Team', icon: Users },
+        { to: '/settings/teams', label: 'Support teams', icon: UsersRound },
+        { to: '/settings/categories', label: 'Categories and tags', icon: Tags },
         can(me, 'MANAGE_SETTINGS') && { to: '/settings/emails', label: 'Sent emails', icon: Mail },
         can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
       ].filter(Boolean),

@@ -57,6 +57,17 @@ class DemoTest extends IntegrationTest {
 		getAs(visitor, "/api/v1/members").andExpect(jsonPath("$.items.length()").value(9))
 			.andExpect(jsonPath("$.items[?(@.role == 'TEAM_LEAD')]", org.hamcrest.Matchers.hasSize(2)))
 			.andExpect(jsonPath("$.items[?(@.role == 'AGENT')]", org.hamcrest.Matchers.hasSize(5)));
+		getAs(visitor, "/api/v1/teams").andExpect(jsonPath("$.teams.length()").value(2));
+		getAs(visitor, "/api/v1/categories").andExpect(jsonPath("$.categories.length()").value(8));
+		getAs(visitor, "/api/v1/companies").andExpect(jsonPath("$.totalItems").value(10));
+		getAs(visitor, "/api/v1/tickets?queue=ALL").andExpect(jsonPath("$.totalItems").value(29));
+		getAs(visitor, "/api/v1/tickets/queues").andExpect(jsonPath("$.mine").value(2))
+			.andExpect(jsonPath("$.unassigned").value(org.hamcrest.Matchers.greaterThan(0)));
+		// Every ticket's history runs forwards in time and ends before now.
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM ticket t WHERE t.organization_id = :org AND (t.updated_at > now()
+				   OR EXISTS (SELECT 1 FROM ticket_event e WHERE e.ticket_id = t.id AND e.created_at < t.created_at))
+				""").param("org", organizationOf(visitor)).query(Integer.class).single()).isZero();
 		getAs(visitor, "/api/v1/audit-events").andExpect(status().isOk());
 
 		// A second visitor sees only their own sandbox.

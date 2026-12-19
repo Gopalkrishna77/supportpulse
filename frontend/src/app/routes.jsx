@@ -11,6 +11,13 @@ import { EmailsPage } from '../features/emails/EmailsPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
 import { RequireAuth } from '../features/shell/AppShell.jsx'
 import { TeamPage } from '../features/team/TeamPage.jsx'
+import { CompanyPage, ContactPage } from '../features/customers/CustomerPages.jsx'
+import { CustomersPage } from '../features/customers/CustomersPage.jsx'
+import { CategoriesPage } from '../features/setup/CategoriesPage.jsx'
+import { SupportTeamsPage } from '../features/setup/SupportTeamsPage.jsx'
+import { NewTicketPage } from '../features/tickets/NewTicketPage.jsx'
+import { TicketPage } from '../features/tickets/TicketPage.jsx'
+import { TicketsPage } from '../features/tickets/TicketsPage.jsx'
 import { OrganizationPage } from '../features/settings/OrganizationPage.jsx'
 import { PageHeader } from '../components/ui.jsx'
 
@@ -31,6 +38,16 @@ const pages = [
     element: <RequireAuth />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: 'tickets', element: <TicketsPage /> },
+      { path: 'tickets/new', element: <NewTicketPage /> },
+      { path: 'tickets/:id', element: <TicketPage /> },
+      { path: 'customers', element: <CustomersPage /> },
+      { path: 'customers/companies/new', element: <CompanyPage /> },
+      { path: 'customers/companies/:id', element: <CompanyPage /> },
+      { path: 'customers/contacts/new', element: <ContactPage /> },
+      { path: 'customers/contacts/:id', element: <ContactPage /> },
+      { path: 'settings/teams', element: <SupportTeamsPage /> },
+      { path: 'settings/categories', element: <CategoriesPage /> },
       { path: 'settings/organization', element: <OrganizationPage /> },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/audit', element: <AuditPage /> },

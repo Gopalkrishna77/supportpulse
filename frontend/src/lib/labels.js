@@ -49,6 +49,54 @@ export function describeAuditEvent({ action, details = {} }) {
       return 'changed the logo'
     case 'organization.logo_removed':
       return 'removed the logo'
+    case 'ticket.created':
+      return `created ticket ${details.number}: ${details.subject}`
+    case 'ticket.assigned':
+      return `assigned ${details.number} to ${details.to}${details.from ? ` (was ${details.from})` : ''}`
+    case 'ticket.unassigned':
+      return `unassigned ${details.number} from ${details.from}`
+    case 'ticket.escalated':
+      return `escalated ${details.number}`
+    case 'company.created':
+      return `added the company ${details.name}`
+    case 'company.updated':
+      return `updated ${details.name}’s ${listFields(details.fields)}`
+    case 'company.archived':
+      return `archived the company ${details.name}`
+    case 'company.restored':
+      return `restored the company ${details.name}`
+    case 'contact.created':
+      return `added the contact ${details.name}`
+    case 'contact.updated':
+      return `updated ${details.name}’s ${listFields(details.fields)}`
+    case 'contact.archived':
+      return `archived the contact ${details.name}`
+    case 'contact.restored':
+      return `restored the contact ${details.name}`
+    case 'team.created':
+      return `created the team ${details.name}`
+    case 'team.renamed':
+      return `renamed the team ${details.from} to ${details.to}`
+    case 'team.members_changed': {
+      const parts = []
+      if (details.added?.length) parts.push(`added ${details.added.join(', ')}`)
+      if (details.removed?.length) parts.push(`removed ${details.removed.join(', ')}`)
+      return `${parts.join(' and ')} ${details.added?.length ? 'to' : 'from'} ${details.team}`
+    }
+    case 'team.archived':
+      return `archived the team ${details.name}`
+    case 'team.restored':
+      return `restored the team ${details.name}`
+    case 'category.created':
+      return `added the category ${details.name}`
+    case 'category.updated':
+      return `changed the category ${details.previousName}`
+    case 'category.archived':
+      return `archived the category ${details.name}`
+    case 'category.restored':
+      return `restored the category ${details.name}`
+    case 'tag.deleted':
+      return `deleted the tag ${details.name}`
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':
@@ -69,6 +117,8 @@ const FIELD_LABELS = {
   defaultCurrency: 'currency',
   timeZone: 'time zone',
   ticketPrefix: 'ticket number prefix',
+  emailDomain: 'email domain',
+  jobTitle: 'job title',
 }
 
 function listFields(fields = []) {

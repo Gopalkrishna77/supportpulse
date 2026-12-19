@@ -107,4 +107,5 @@ export const dashboardHandlers = {
   'GET /api/v1/members': { items: [], totalItems: 1 },
   'GET /api/v1/organization': organization,
   'GET /api/v1/audit-events?size=5': { items: [] },
+  'GET /api/v1/tickets/queues': { mine: 0, unassigned: 0, myTeams: 0, open: 0 },
 }

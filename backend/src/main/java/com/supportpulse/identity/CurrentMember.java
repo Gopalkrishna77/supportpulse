@@ -29,6 +29,13 @@ public record CurrentMember(UUID userId, String fullName, String email, UUID org
 		}
 	}
 
+	/** Support staff only: customers use the portal API and nothing else. */
+	public void requireStaff() {
+		if (!role.staff()) {
+			throw ApiException.forbidden();
+		}
+	}
+
 	public Set<Permission> permissions() {
 		return role.permissions();
 	}

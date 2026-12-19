@@ -1,20 +1,27 @@
 package com.supportpulse.demo;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.supportpulse.customers.DemoCustomers;
 import com.supportpulse.identity.CurrentMember;
 import com.supportpulse.identity.DemoAccounts;
 import com.supportpulse.identity.OrganizationProfile;
 import com.supportpulse.identity.Role;
+import com.supportpulse.teams.DemoTeams;
+import com.supportpulse.tickets.DemoTickets;
 
 /**
  * Fills a demo sandbox: Cloudharbor, a fictional company that sells online booking software to
  * clinics, gyms and salons, with a Customer Care team in London and Technical Support in Toronto.
- * Every name is invented. Customers, tickets and the rest arrive with later milestones.
+ * Every name, company and address is invented; email addresses use the reserved .example domain.
  */
 @Component
 class DemoSeeder {
@@ -32,10 +39,128 @@ class DemoSeeder {
 			new DemoAccounts.Teammate("Grace Liu", Role.AGENT),
 			new DemoAccounts.Teammate("Oliver Brandt", Role.ANALYST));
 
-	private final DemoAccounts accounts;
+	private record Company(String name, String domain, String country, String[][] people) {
+	}
 
-	DemoSeeder(DemoAccounts accounts) {
+	private static final List<Company> COMPANIES = List.of(
+			new Company("Maple Grove Dental", "maplegrovedental.example", "CA",
+					new String[][] { { "Claire Dubois", "claire", "Practice manager" }, { "Ravi Mehta", "ravi", "Receptionist" } }),
+			new Company("Northshore Fitness", "northshorefitness.example", "AU",
+					new String[][] { { "Jack Thompson", "jack", "Owner" }, { "Mia Nguyen", "mia", "Front desk" } }),
+			new Company("Bella Forma Salon", "bellaforma.example", "IT",
+					new String[][] { { "Giulia Bianchi", "giulia", "Owner" } }),
+			new Company("Kensington Physio", "kensingtonphysio.example", "GB",
+					new String[][] { { "Henry Walsh", "henry", "Clinic director" }, { "Priya Shah", "priya", "Physiotherapist" } }),
+			new Company("Lakeside Yoga", "lakesideyoga.example", "US",
+					new String[][] { { "Rosa Diaz", "rosa", "Studio manager" }, { "Ben Carter", "ben", "Instructor" } }),
+			new Company("Harbourview Vets", "harbourviewvets.example", "NZ",
+					new String[][] { { "Aroha Wilson", "aroha", "Practice manager" } }),
+			new Company("Fjord Massage Studio", "fjordmassage.example", "NO",
+					new String[][] { { "Ingrid Larsen", "ingrid", "Owner" } }),
+			new Company("Sunset Pilates", "sunsetpilates.example", "US",
+					new String[][] { { "Kayla Brooks", "kayla", "Owner" }, { "Diego Alvarez", "diego", "Studio assistant" } }),
+			new Company("Rue Verte Coiffure", "rueverte.example", "FR",
+					new String[][] { { "Camille Laurent", "camille", "Manager" } }),
+			new Company("Alpine Physio Clinic", "alpinephysio.example", "CH",
+					new String[][] { { "Lukas Meier", "lukas", "IT contact" }, { "Elena Weber", "elena", "Office manager" } }));
+
+	/**
+	 * One ticket: who asked, what about, how long ago (hours), who works it, and where it ended up.
+	 * {@code end} is NEW, OPEN, PENDING, ESCALATED, RESOLVED or CLOSED.
+	 */
+	private record T(String requester, String category, String priority, double hoursAgo, String assignee, String end,
+			String subject, String description, List<String> tags) {
+	}
+
+	private static final List<T> TICKETS = List.of(
+			new T("claire", "Bookings & calendar", "HIGH", 2, null, "NEW", "Double bookings since this morning",
+					"Two patients were booked into the same 9:30 slot with Dr Patel today. This has happened three times since 8am.",
+					List.of("double-booking")),
+			new T("jack", "Payments & payouts", "URGENT", 3, "Amelia Hart", "ESCALATED", "Payouts missing for 3 days",
+					"We haven't received our card payouts since Monday. Our bank says nothing is pending from you.",
+					List.of("payouts")),
+			new T("giulia", "SMS & email reminders", "NORMAL", 5, null, "NEW", "Reminder texts arrive in English",
+					"Our clients get their reminder text in English even though the salon language is set to Italian.",
+					List.of("sms", "language")),
+			new T("henry", "Account & login", "HIGH", 6, "Sofia Rossi", "OPEN", "Locked out after password reset",
+					"I reset my password and now the sign-in page says my account is locked. I'm the only admin.",
+					List.of("login")),
+			new T("rosa", "Billing & plans", "NORMAL", 9, "Demo Visitor", "OPEN", "Upgrade to the Studio plan",
+					"We'd like to move from Starter to Studio before our new instructors join next month. What changes?",
+					List.of("upgrade")),
+			new T("aroha", "Integrations & API", "HIGH", 11, "Hana Sato", "OPEN", "Google Calendar sync stopped",
+					"Appointments stopped appearing in our vets' Google calendars yesterday afternoon.",
+					List.of("google-calendar", "sync")),
+			new T("ingrid", "Bookings & calendar", "LOW", 20, null, "NEW", "Can clients book two services at once?",
+					"Some clients want a massage and a sauna session back to back. Is there a way to book both together?",
+					List.of()),
+			new T("kayla", "Bug report", "NORMAL", 26, "Ethan Clarke", "PENDING", "Class list shows wrong capacity",
+					"The reformer class shows 12 places but we only have 8 machines. Changing it doesn't save.",
+					List.of("classes")),
+			new T("camille", "Billing & plans", "NORMAL", 30, "Lucas Moreau", "PENDING", "VAT number missing on invoice",
+					"Our December invoice doesn't show our VAT number, so our accountant can't claim it back.",
+					List.of("invoice", "vat")),
+			new T("lukas", "Integrations & API", "NORMAL", 34, "Marcus Webb", "OPEN", "API key permissions",
+					"Can we create an API key that can read bookings but not change them? Our reporting tool only needs to read.",
+					List.of("api")),
+			new T("mia", "Account & login", "NORMAL", 40, "Grace Liu", "RESOLVED", "Add a second front desk login",
+					"We hired a second receptionist. How do I give her her own login without sharing mine?",
+					List.of("users")),
+			new T("ravi", "SMS & email reminders", "HIGH", 46, "Hana Sato", "ESCALATED", "Reminder emails going to spam",
+					"Several patients say our reminder emails land in their spam folder since last week.",
+					List.of("email-delivery")),
+			new T("diego", "Feature request", "LOW", 52, null, "NEW", "Waitlist for full classes",
+					"It would be great if clients could join a waitlist when a class is full and get notified.",
+					List.of("waitlist")),
+			new T("priya", "Bookings & calendar", "NORMAL", 60, "Sofia Rossi", "RESOLVED", "Change appointment length",
+					"Follow-up appointments should be 30 minutes, not 45. Where do I change this?", List.of()),
+			new T("ben", "Payments & payouts", "NORMAL", 70, "Lucas Moreau", "RESOLVED", "Refund a class pass",
+					"A client bought a 10-class pass by mistake. How do I refund it?", List.of("refund")),
+			new T("elena", "Billing & plans", "LOW", 76, "Grace Liu", "OPEN", "Annual billing discount",
+					"Is there a discount if we pay for the year instead of monthly?", List.of("pricing")),
+			new T("claire", "Integrations & API", "NORMAL", 90, "Ethan Clarke", "RESOLVED", "Webhook retries",
+					"Our practice system missed a webhook during an outage. Do you retry failed webhooks?",
+					List.of("api", "webhooks")),
+			new T("jack", "Bug report", "HIGH", 100, "Hana Sato", "RESOLVED", "App crashes when opening the schedule",
+					"The iPad app closes as soon as I open the week view. Reinstalling didn't help.",
+					List.of("ios", "crash")),
+			new T("rosa", "SMS & email reminders", "NORMAL", 110, "Demo Visitor", "PENDING", "Reminder timing",
+					"Can reminders go out 48 hours before instead of 24? Some clients need more notice.", List.of("sms")),
+			new T("henry", "Feature request", "LOW", 130, null, "OPEN", "Export notes to PDF",
+					"Our physios want to export treatment notes as PDFs to share with GPs.", List.of("export")),
+			new T("giulia", "Payments & payouts", "NORMAL", 150, "Lucas Moreau", "CLOSED", "Deposit for long appointments",
+					"Can I ask for a deposit when someone books a colour appointment longer than two hours?",
+					List.of("deposits")),
+			new T("aroha", "Account & login", "NORMAL", 170, "Sofia Rossi", "CLOSED", "Two-factor sign-in",
+					"Does Cloudharbor support two-factor sign-in? Our insurer asks us to turn it on.", List.of("security")),
+			new T("kayla", "Billing & plans", "NORMAL", 200, "Grace Liu", "CLOSED", "Charged twice this month",
+					"I see two charges for our subscription on the 1st. Please refund one.", List.of("refund", "invoice")),
+			new T("lukas", "Bug report", "URGENT", 230, "Marcus Webb", "CLOSED", "Online booking page down",
+					"Our booking page shows an error for every visitor. We are losing bookings.",
+					List.of("outage", "booking-page")),
+			new T("ingrid", "SMS & email reminders", "LOW", 260, "Ethan Clarke", "CLOSED", "Sender name on texts",
+					"Can the reminder text come from 'Fjord Massage' instead of a number?", List.of("sms")),
+			new T("mia", "Bookings & calendar", "NORMAL", 300, "Grace Liu", "CLOSED", "Holiday closing dates",
+					"How do I block the studio's calendar for the public holidays?", List.of()),
+			new T("camille", "Integrations & API", "NORMAL", 340, "Hana Sato", "CLOSED", "Connect Instagram booking button",
+					"We want a 'Book now' button on our Instagram profile. Is that possible?", List.of("instagram")),
+			new T("elena", "Account & login", "HIGH", 400, "Sofia Rossi", "CLOSED", "Former employee still has access",
+					"Someone who left last month can still sign in. Please remove her access urgently.",
+					List.of("security", "users")),
+			new T("ben", "Feature request", "LOW", 450, null, "CLOSED", "Dark mode for the app",
+					"Many instructors check the schedule late at night. A dark mode would be easier on the eyes.",
+					List.of()));
+
+	private final DemoAccounts accounts;
+	private final DemoCustomers customers;
+	private final DemoTeams teams;
+	private final DemoTickets tickets;
+
+	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets) {
 		this.accounts = accounts;
+		this.customers = customers;
+		this.teams = teams;
+		this.tickets = tickets;
 	}
 
 	/** Creates and fills a sandbox in one transaction, and returns its admin. */
@@ -46,6 +171,84 @@ class DemoSeeder {
 						"+44 20 7946 0500", "https://cloudharbor.example", null, "18 Wharf Lane", "Floor 4", "London",
 						null, "E14 5AB", "GB", "GBP", "Europe/London", "CH-"),
 				OWNER_NAME, STAFF, lifetime);
-		return sandbox.owner();
+		CurrentMember admin = sandbox.owner();
+		Map<String, CurrentMember> people = new HashMap<>(sandbox.teammates());
+		people.put(OWNER_NAME, admin);
+
+		// ---- Teams: London and Toronto; the visitor is on both ----
+		UUID care = teams.team(admin, "Customer Care", "London. Accounts, billing, bookings and how-to questions.",
+				List.of(id(people, "Amelia Hart"), id(people, "Sofia Rossi"), id(people, "Lucas Moreau"),
+						id(people, "Grace Liu"), admin.userId()));
+		UUID tech = teams.team(admin, "Technical Support", "Toronto. Integrations, the API, reminders and bugs.",
+				List.of(id(people, "Marcus Webb"), id(people, "Hana Sato"), id(people, "Ethan Clarke"), admin.userId()));
+
+		// ---- Categories, each routed to a team ----
+		Map<String, UUID> categories = new HashMap<>();
+		Map<String, CurrentMember> leads = new HashMap<>();
+		for (String name : List.of("Account & login", "Billing & plans", "Bookings & calendar", "Payments & payouts",
+				"Feature request")) {
+			categories.put(name, tickets.category(admin, name, care));
+			leads.put(name, people.get("Amelia Hart"));
+		}
+		for (String name : List.of("Integrations & API", "SMS & email reminders", "Bug report")) {
+			categories.put(name, tickets.category(admin, name, tech));
+			leads.put(name, people.get("Marcus Webb"));
+		}
+
+		// ---- Client companies and their people ----
+		Map<String, UUID> contacts = new HashMap<>();
+		for (Company c : COMPANIES) {
+			customers.company(admin, c.name(), c.domain(), c.country());
+			for (String[] p : c.people()) {
+				contacts.put(p[1], customers.contact(admin, p[0], p[1] + "@" + c.domain(), p[2]));
+			}
+		}
+
+		// ---- Three weeks of tickets, each step at its own time ----
+		Instant now = Instant.now();
+		for (T t : TICKETS) {
+			CurrentMember lead = leads.get(t.category());
+			Instant at = now.minusSeconds((long) (t.hoursAgo() * 3600));
+			UUID ticket = tickets.ticket(lead, at, t.subject(), t.description(), contacts.get(t.requester()),
+					categories.get(t.category()), t.priority(), null, t.tags());
+			if (t.assignee() == null) {
+				if (!t.end().equals("NEW") && !t.end().equals("OPEN")) {
+					// Answered by the lead without assigning it to anyone.
+					finish(lead, ticket, at.plusSeconds(1800), t, now);
+				}
+				continue;
+			}
+			CurrentMember worker = people.get(t.assignee());
+			tickets.assign(lead, at.plusSeconds(600), ticket, worker.userId());
+			finish(worker, ticket, at.plusSeconds(1800), t, now);
+		}
+		return admin;
+	}
+
+	/** Moves the ticket to its final status in plausible steps, never later than now. */
+	private void finish(CurrentMember worker, UUID ticket, Instant start, T t, Instant now) {
+		switch (t.end()) {
+			case "PENDING" -> tickets.status(worker, start, ticket, "PENDING");
+			case "ESCALATED" -> tickets.status(worker, start, ticket, "ESCALATED");
+			case "RESOLVED" -> {
+				tickets.status(worker, start, ticket, "PENDING");
+				tickets.status(worker, earlier(start.plusSeconds(6 * 3600), now), ticket, "RESOLVED");
+			}
+			case "CLOSED" -> {
+				Instant resolved = start.plusSeconds(10 * 3600);
+				tickets.status(worker, resolved, ticket, "RESOLVED");
+				tickets.status(worker, earlier(resolved.plus(Duration.ofDays(5)), now), ticket, "CLOSED");
+			}
+			default -> {
+			}
+		}
+	}
+
+	private static Instant earlier(Instant a, Instant b) {
+		return a.isBefore(b) ? a : b.minusSeconds(60);
+	}
+
+	private static UUID id(Map<String, CurrentMember> people, String name) {
+		return people.get(name).userId();
 	}
 }

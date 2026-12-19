@@ -65,11 +65,11 @@ export function ArchivedToggle({ archived, onChange }) {
   )
 }
 
-export function Pagination({ page, totalPages, totalItems, noun, onChange }) {
+export function Pagination({ page, totalPages, totalItems, noun, plural = `${noun}s`, onChange }) {
   return (
     <nav aria-label="Pages" className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <span className="text-sm text-ink-soft">
-        {totalItems} {totalItems === 1 ? noun : `${noun}s`}
+        {totalItems} {totalItems === 1 ? noun : plural}
       </span>
       {totalPages > 1 && (
         <div className="flex items-center gap-3">

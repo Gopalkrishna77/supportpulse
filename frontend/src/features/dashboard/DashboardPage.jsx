@@ -17,6 +17,7 @@ export function DashboardPage() {
       <PageHeader title={`Welcome, ${firstName}`} description={`${me.organization.name} · ${roleLabel(me.role)}`} />
       <div className="space-y-6">
         <GettingStarted me={me} />
+        <Queues />
         {can(me, 'VIEW_AUDIT_LOG') && <RecentActivity />}
       </div>
     </>
@@ -99,5 +100,36 @@ function RecentActivity() {
         </ul>
       )}
     </Card>
+  )
+}
+
+/** How many tickets are waiting in each queue. */
+function Queues() {
+  const counts = useQuery({
+    queryKey: ['tickets', 'queues'],
+    queryFn: () => api('/api/v1/tickets/queues'),
+    refetchInterval: 20_000,
+  })
+  if (!counts.data) return null
+  const tiles = [
+    ['MINE', 'Assigned to me', counts.data.mine],
+    ['UNASSIGNED', 'Unassigned', counts.data.unassigned],
+    ['MY_TEAMS', 'Open in my teams', counts.data.myTeams],
+    ['OPEN', 'All open', counts.data.open],
+  ]
+  return (
+    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {tiles.map(([queue, label, value]) => (
+        <div key={queue} className="rounded-xl border border-line bg-surface px-5 py-4">
+          <dt className="text-sm text-ink-soft">{label}</dt>
+          <dd className="mt-1 text-2xl font-semibold tabular-nums">
+            <Link to={`/tickets?queue=${queue}`} className="underline-offset-4 hover:underline">
+              {value}
+              <span className="sr-only"> – open the queue</span>
+            </Link>
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
