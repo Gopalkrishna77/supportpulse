@@ -110,17 +110,27 @@ public class DemoAccounts {
 			case "admin" -> "ADMIN";
 			default -> throw com.supportpulse.shared.ApiException.badRequest("bad_target", "Choose the customer or the admin.");
 		};
+		signInAs(role, member.organizationId(), request, response);
+	}
+
+	/** Signs a visitor in as the admin of a demo prepared earlier. */
+	@Transactional(readOnly = true)
+	public void signInAdmin(UUID demoOrganizationId, HttpServletRequest request, HttpServletResponse response) {
+		signInAs("ADMIN", demoOrganizationId, request, response);
+	}
+
+	private void signInAs(String role, UUID organizationId, HttpServletRequest request, HttpServletResponse response) {
 		UUID target = jdbc.sql("""
 				SELECT u.id FROM membership m JOIN app_user u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id
 				WHERE m.organization_id = :org AND m.role = :role AND m.status = 'ACTIVE' AND u.is_demo AND o.is_demo
 				ORDER BY m.created_at LIMIT 1
 				""")
-			.param("org", member.organizationId())
+			.param("org", organizationId)
 			.param("role", role)
 			.query(UUID.class)
 			.optional()
 			.orElseThrow(() -> com.supportpulse.shared.ApiException.notFound("Demo person"));
-		sessions.signIn(target, member.organizationId(), request, response);
+		sessions.signIn(target, organizationId, request, response);
 	}
 
 	public void signIn(CurrentMember member, HttpServletRequest request, HttpServletResponse response) {

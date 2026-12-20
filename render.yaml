@@ -26,4 +26,13 @@ services:
         value: "true"
       - key: APP_MAIL_PROVIDER
         value: capture
-      # Sandbox limits are sized to the free database at launch (milestone 9).
+      # The free server has 512 MB of memory.
+      - key: APP_INBOUND_MAX_MEGABYTES
+        value: "8"
+      # Each sandbox holds about 1.5 MB, and Neon's free plan stores 0.5 GB.
+      - key: APP_DEMO_MAX_LIVE
+        value: "60"
+      - key: APP_DEMO_LIFETIME_HOURS
+        value: "6"
+      - key: APP_DEMO_PER_ADDRESS_PER_HOUR
+        value: "5"

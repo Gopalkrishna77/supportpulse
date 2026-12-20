@@ -34,7 +34,8 @@ import jakarta.servlet.http.Cookie;
  * settings cannot change test results.
  */
 @SpringBootTest(properties = { "app.web-origin=https://web.example.test", "app.version=0123456789abcdef",
-		"app.dev-mailbox=true", "app.registration-enabled=true", "app.scheduling=false" })
+		"app.dev-mailbox=true", "app.registration-enabled=true", "app.scheduling=false",
+		"app.demo.prepare-ahead=false", "app.inbound.max-megabytes=1" })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class IntegrationTest {

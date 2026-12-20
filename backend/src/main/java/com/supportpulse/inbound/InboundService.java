@@ -64,7 +64,6 @@ public class InboundService {
 	}
 
 	static final Duration SIGNATURE_WINDOW = Duration.ofMinutes(5);
-	static final int MAX_BODY_BYTES = 30 * 1024 * 1024;
 	static final int MAX_TEXT = 50_000;
 
 	private static final Pattern ADDRESS = Pattern.compile("^[^@\\s<>]+@[^@\\s<>]+\\.[^@\\s<>]+$");
@@ -112,17 +111,13 @@ public class InboundService {
 	@Transactional
 	public Result webhook(UUID organizationId, String timestamp, String signature, byte[] body, String source,
 			Instant now) {
-		if (body.length > MAX_BODY_BYTES) {
-			throw ApiException.badRequest("too_large", "Emails can be up to 30 MB including attachments.");
-		}
 		String secret = jdbc.sql("SELECT secret FROM inbound_settings WHERE organization_id = :org")
 			.param("org", organizationId)
 			.query(String.class)
 			.optional()
 			.orElse(null);
 		if (secret == null || !validSignature(secret, timestamp, signature, body, now)) {
-			throw ApiException.unauthorized("bad_signature",
-					"The signature is missing, wrong or more than five minutes old.");
+			throw badSignature();
 		}
 		Payload payload;
 		try {
@@ -134,18 +129,34 @@ public class InboundService {
 		return receive(organizationId, payload, source, now);
 	}
 
-	static boolean validSignature(String secret, String timestamp, String signature, byte[] body, Instant now) {
-		if (timestamp == null || signature == null) {
-			return false;
+	/** What can be refused without the body: a stale or malformed signature, or an unknown organisation. */
+	@Transactional(readOnly = true)
+	public void checkBeforeReading(UUID organizationId, String timestamp, String signature, Instant now) {
+		boolean plausible = fresh(timestamp, now) && signature != null && signature.strip().matches("sha256=[0-9a-f]{64}");
+		if (!plausible || !jdbc.sql("SELECT count(*) > 0 FROM inbound_settings WHERE organization_id = :org")
+			.param("org", organizationId)
+			.query(Boolean.class)
+			.single()) {
+			throw badSignature();
 		}
-		long seconds;
+	}
+
+	private static ApiException badSignature() {
+		return ApiException.unauthorized("bad_signature", "The signature is missing, wrong or more than five minutes old.");
+	}
+
+	private static boolean fresh(String timestamp, Instant now) {
 		try {
-			seconds = Long.parseLong(timestamp.strip());
+			return timestamp != null
+					&& Math.abs(now.getEpochSecond() - Long.parseLong(timestamp.strip())) <= SIGNATURE_WINDOW.toSeconds();
 		}
 		catch (NumberFormatException ex) {
 			return false;
 		}
-		if (Math.abs(now.getEpochSecond() - seconds) > SIGNATURE_WINDOW.toSeconds()) {
+	}
+
+	static boolean validSignature(String secret, String timestamp, String signature, byte[] body, Instant now) {
+		if (signature == null || !fresh(timestamp, now)) {
 			return false;
 		}
 		byte[] expected = ("sha256=" + sign(secret, timestamp.strip(), body)).getBytes(StandardCharsets.UTF_8);

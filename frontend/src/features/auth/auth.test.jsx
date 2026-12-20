@@ -92,3 +92,32 @@ describe('registering', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('already exists'))
   })
 })
+
+describe('the live demo', () => {
+  it('waits while the server prepares one, then opens it', async () => {
+    document.cookie = 'XSRF-TOKEN=t; path=/'
+    let asked = 0
+    let signedIn = false
+    mockApi({
+      'GET /api/v1/auth/me': () => (signedIn ? ownerMe : notSignedIn()),
+      'GET /api/v1/status': {
+        api: 'UP',
+        database: 'UP',
+        version: 'test',
+        serverTime: '2026-12-21T09:00:00Z',
+        features: { registration: false, demo: true, demoLifetimeHours: 6 },
+      },
+      'POST /api/v1/demo/start': () => {
+        asked += 1
+        if (asked === 2) signedIn = true
+        return asked === 2 ? null : new Response(null, { status: 202 })
+      },
+      ...dashboardHandlers,
+    })
+    renderRoute('/login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Try the live demo' }))
+    expect(await screen.findByText(/it can take a minute or two/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Welcome, Ada' }, { timeout: 8000 })).toBeInTheDocument()
+    expect(asked).toBe(2)
+  }, 12_000)
+})

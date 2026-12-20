@@ -5,6 +5,26 @@ import { Alert, Button } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import { useApplySignIn } from './session.js'
 
+const WAIT = 4_000
+const GIVE_UP_AFTER = 4 * 60_000
+
+/** A demo is usually ready; if not, the server prepares one while this asks every few seconds. */
+async function openDemo() {
+  const started = Date.now()
+  for (;;) {
+    await api('/api/v1/demo/start', { method: 'POST' })
+    const me = await api('/api/v1/auth/me').catch((e) => {
+      if (e.status === 401) return null
+      throw e
+    })
+    if (me) return me
+    if (Date.now() - started > GIVE_UP_AFTER) {
+      throw new Error('The demo is taking longer than it should. Please try again in a few minutes.')
+    }
+    await new Promise((resolve) => setTimeout(resolve, WAIT))
+  }
+}
+
 /** Starts a private sandbox full of sample data and signs the visitor in as its owner. */
 export function DemoButton({ lifetimeHours = 24 }) {
   const applySignIn = useApplySignIn()
@@ -15,8 +35,7 @@ export function DemoButton({ lifetimeHours = 24 }) {
     setStarting(true)
     setError(null)
     try {
-      await api('/api/v1/demo/start', { method: 'POST' })
-      applySignIn(await api('/api/v1/auth/me'))
+      applySignIn(await openDemo())
     } catch (e) {
       setError(e.message)
       setStarting(false)
@@ -41,7 +60,7 @@ export function DemoButton({ lifetimeHours = 24 }) {
         {starting ? 'Preparing your demo…' : 'Try the live demo'}
       </Button>
       <p role="status" className="mt-2 text-sm text-ink-soft empty:hidden">
-        {starting && 'Filling it with sample data. This can take about 15 seconds on this free server.'}
+        {starting && 'Usually a few seconds. If this free server was asleep, it can take a minute or two.'}
       </p>
     </section>
   )

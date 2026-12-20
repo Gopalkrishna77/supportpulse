@@ -27,6 +27,9 @@ class DemoTest extends IntegrationTest {
 	DemoController controller;
 
 	@Autowired
+	DemoPool pool;
+
+	@Autowired
 	TransactionTemplate transactions;
 
 	@BeforeEach
@@ -120,6 +123,25 @@ class DemoTest extends IntegrationTest {
 		// Nowhere but a demo.
 		Cookie real = register("Acme", "Ada Owner", "ada@example.test");
 		send(post("/api/v1/demo/switch"), real, "{\"to\": \"customer\"}").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void aDemoPreparedInAdvanceIsGivenToOneVisitorOnly() {
+		assertThat(pool.prepare()).isTrue();
+		// One is enough.
+		assertThat(pool.prepare()).isFalse();
+		UUID mine = pool.take(java.time.Duration.ofHours(6));
+		assertThat(mine).isNotNull();
+		assertThat(pool.take(java.time.Duration.ofHours(6))).isNull();
+		assertThat(jdbc.sql("SELECT demo_expires_at > now() + interval '5 hours' FROM organization WHERE id = :id").param("id", mine)
+			.query(Boolean.class).single()).isTrue();
+
+		// One nobody took is thrown away and replaced, rather than handed out stale.
+		assertThat(pool.prepare()).isTrue();
+		jdbc.sql("UPDATE organization SET demo_expires_at = now() - interval '1 minute' WHERE demo_waiting").update();
+		assertThat(pool.take(java.time.Duration.ofHours(6))).isNull();
+		assertThat(pool.prepare()).isTrue();
+		assertThat(jdbc.sql("SELECT count(*) FROM organization WHERE is_demo").query(Integer.class).single()).isEqualTo(2);
 	}
 
 	@Test

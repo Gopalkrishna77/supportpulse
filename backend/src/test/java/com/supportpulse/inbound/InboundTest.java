@@ -96,6 +96,10 @@ class InboundTest extends IntegrationTest {
 		deliver(changed, now, "sha256=" + InboundService.sign(secret, now, body)).andExpect(status().isUnauthorized());
 		assertThat(jdbc.sql("SELECT count(*) FROM inbound_email").query(Integer.class).single()).isZero();
 
+		// Over the limit, even with a right signature.
+		byte[] huge = email("<big@lakeside.example>", "rosa@lakeside.example", "Big", "x".repeat(1_100_000), "").getBytes(StandardCharsets.UTF_8);
+		deliver(huge, now, "sha256=" + InboundService.sign(secret, now, huge)).andExpect(status().isContentTooLarge());
+
 		// A new secret replaces the old one at once.
 		String rotated = json(postAs(admin, "/api/v1/inbound/secret", "").andExpect(status().isOk()).andReturn(), "$.secret");
 		assertThat(rotated).isNotEqualTo(secret);

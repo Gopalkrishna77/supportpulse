@@ -1,16 +1,21 @@
 package com.supportpulse.inbound;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -73,21 +78,62 @@ class InboundController {
 	private final JsonMapper json;
 	private final AuditLog audit;
 
-	InboundController(InboundService inbound, JdbcClient jdbc, JsonMapper json, AuditLog audit) {
+	private final Semaphore reading = new Semaphore(3);
+	private final int maxBytes;
+
+	InboundController(InboundService inbound, JdbcClient jdbc, JsonMapper json, AuditLog audit,
+			@Value("${app.inbound.max-megabytes}") int maxMegabytes) {
+		this.maxBytes = maxMegabytes * 1024 * 1024;
 		this.inbound = inbound;
 		this.jdbc = jdbc;
 		this.json = json;
 		this.audit = audit;
 	}
 
-	/** Called by the email provider. No session: the signature is the only key. */
+	/**
+	 * Called by the email provider. No session: the signature is the only key. Anyone can reach
+	 * this, so what can be checked without the body is checked first, the body is read only up to
+	 * the limit, and only a few are read at once; otherwise strangers could fill the server's memory.
+	 */
 	@PostMapping("/api/v1/inbound/email/{organizationId}")
 	ResponseEntity<Result> webhook(@PathVariable UUID organizationId,
 			@RequestHeader(name = "X-SupportPulse-Timestamp", required = false) String timestamp,
 			@RequestHeader(name = "X-SupportPulse-Signature", required = false) String signature,
-			@RequestBody byte[] body) {
-		Result result = inbound.webhook(organizationId, timestamp, signature, body, "WEBHOOK", Instant.now());
-		return ResponseEntity.status(InboundService.statusFor(result)).body(result);
+			HttpServletRequest request) throws IOException {
+		inbound.checkBeforeReading(organizationId, timestamp, signature, Instant.now());
+		if (request.getContentLengthLong() > maxBytes) {
+			throw tooLarge();
+		}
+		if (!turn()) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "busy", "Busy with other emails. Please send it again shortly.");
+		}
+		try {
+			byte[] body = request.getInputStream().readNBytes(maxBytes + 1);
+			if (body.length > maxBytes) {
+				throw tooLarge();
+			}
+			Result result = inbound.webhook(organizationId, timestamp, signature, body, "WEBHOOK", Instant.now());
+			return ResponseEntity.status(InboundService.statusFor(result)).body(result);
+		}
+		finally {
+			reading.release();
+		}
+	}
+
+	/** Waits briefly for one of the places to read an email. */
+	private boolean turn() {
+		try {
+			return reading.tryAcquire(10, TimeUnit.SECONDS);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			return false;
+		}
+	}
+
+	private ApiException tooLarge() {
+		return new ApiException(HttpStatus.CONTENT_TOO_LARGE, "too_large",
+				"Emails can be up to " + maxBytes / (1024 * 1024) + " MB including attachments.");
 	}
 
 	@GetMapping("/api/v1/inbound")

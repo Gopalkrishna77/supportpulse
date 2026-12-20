@@ -54,9 +54,14 @@ app:
     from-name: ${APP_MAIL_FROM_NAME:SupportPulse}
   # Render sets RENDER=true. Only then are the hosts' own visitor-address headers believed.
   hosted: ${RENDER:false}
+  inbound:
+    # The largest email accepted, attachments included. Keep it small on a server with little memory.
+    max-megabytes: ${APP_INBOUND_MAX_MEGABYTES:30}
   demo:
     # "Try the demo" on the sign-in page: a sandbox organisation with sample data per visitor.
     enabled: ${APP_DEMO_ENABLED:true}
     lifetime-hours: ${APP_DEMO_LIFETIME_HOURS:24}
     max-live: ${APP_DEMO_MAX_LIVE:300}
+    # Keeps one demo ready, so a visitor doesn't wait for it to be filled.
+    prepare-ahead: ${APP_DEMO_PREPARE_AHEAD:true}
     per-address-per-hour: ${APP_DEMO_PER_ADDRESS_PER_HOUR:10}

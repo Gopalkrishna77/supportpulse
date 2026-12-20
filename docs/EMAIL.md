@@ -22,7 +22,7 @@ The address and the signing secret are on **Settings > Incoming email** (admins 
 | `autoSubmitted` | The Auto-Submitted header, if any |
 | `attachments` | A list of `fileName` and `contentBase64` |
 
-The whole body can be up to 30 MB.
+The whole body can be up to 30 MB; `APP_INBOUND_MAX_MEGABYTES` changes that. A larger one gets 413. Only three are read at once and others wait up to 10 seconds; a provider that gets 503 should try again.
 
 ### Signature
 
