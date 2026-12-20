@@ -37,7 +37,7 @@ One place where email and portal requests become tickets, teams share them out f
 Java 21, Spring Boot, PostgreSQL, React, Tailwind CSS, Docker, GitHub Actions. Hosted free on Netlify, Render and Neon.
 
 ## Limits
-- The free server sleeps when idle, so the first visit can be slow.
+- The free server sleeps when idle, so the first visit can take about a minute (53 seconds when measured).
 - The demo uses a simulated inbox. A real email provider needs a small adapter and a domain of your own.
 - Articles are searched in English only.
 - Attachments aren't scanned for viruses.
