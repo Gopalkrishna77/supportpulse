@@ -57,7 +57,8 @@ class TicketController {
 	}
 
 	record TicketRow(UUID id, String number, String subject, String status, String priority, Ref requester,
-			Ref company, Ref team, Ref assignee, Ref category, List<String> tags, Instant createdAt, Instant updatedAt) {
+			Ref company, Ref team, Ref assignee, Ref category, List<String> tags, Instant createdAt, Instant updatedAt,
+			String sla) {
 	}
 
 	record Event(long id, String kind, String from, String to, String actor, Instant at) {
@@ -80,7 +81,7 @@ class TicketController {
 	record Satisfaction(String score, String comment, Instant at) {
 	}
 
-	record Queues(long mine, long unassigned, long myTeams, long open) {
+	record Queues(long mine, long unassigned, long myTeams, long open, long atRisk) {
 	}
 
 	private static final Map<String, String> SORTS = Map.of(
@@ -104,7 +105,8 @@ class TicketController {
 	/**
 	 * A queue, optionally narrowed. Queues: MINE (assigned to me, still open), UNASSIGNED (open,
 	 * nobody assigned, in my teams or no team), MY_TEAMS (open, in my teams), OPEN, DONE (resolved
-	 * or closed) and ALL.
+	 * or closed), AT_RISK (open, with a running timer that has warned or breached) and ALL. Each
+	 * row's {@code sla} is BREACHED or WARNING, as the background check last recorded, or empty.
 	 */
 	@GetMapping("/api/v1/tickets")
 	@Transactional(readOnly = true)
@@ -158,7 +160,10 @@ class TicketController {
 				       k.id AS requester_id, k.full_name AS requester, c.id AS company_id, c.name AS company,
 				       tm.id AS team_id, tm.name AS team, u.id AS assignee_id, u.full_name AS assignee,
 				       cat.id AS category_id, cat.name AS category,
-				       ARRAY(SELECT g.name FROM ticket_tag tt JOIN tag g ON g.id = tt.tag_id WHERE tt.ticket_id = t.id ORDER BY g.name) AS tags
+				       ARRAY(SELECT g.name FROM ticket_tag tt JOIN tag g ON g.id = tt.tag_id WHERE tt.ticket_id = t.id ORDER BY g.name) AS tags,
+				       (SELECT CASE WHEN bool_or(s.breached_at IS NOT NULL) THEN 'BREACHED'
+				                    WHEN bool_or(s.warned_at IS NOT NULL) THEN 'WARNING' END
+				        FROM sla_timer s WHERE s.ticket_id = t.id AND s.stopped_at IS NULL) AS sla
 				""" + from + """
 				LEFT JOIN team tm ON tm.id = t.team_id
 				LEFT JOIN app_user u ON u.id = t.assignee_id
@@ -173,7 +178,7 @@ class TicketController {
 					rs.getString("status"), rs.getString("priority"), ref(rs, "requester"), ref(rs, "company"),
 					ref(rs, "team"), ref(rs, "assignee"), ref(rs, "category"),
 					List.of((String[]) rs.getArray("tags").getArray()), rs.getTimestamp("created_at").toInstant(),
-					rs.getTimestamp("updated_at").toInstant()))
+					rs.getTimestamp("updated_at").toInstant(), rs.getString("sla")))
 			.list();
 		return new PageResponse<>(items, Math.max(page, 0), limit, total, (int) ((total + limit - 1) / limit));
 	}
@@ -183,7 +188,7 @@ class TicketController {
 	Queues queues(CurrentMember member) {
 		member.requireStaff();
 		return new Queues(count(member, "MINE"), count(member, "UNASSIGNED"), count(member, "MY_TEAMS"),
-				count(member, "OPEN"));
+				count(member, "OPEN"), count(member, "AT_RISK"));
 	}
 
 	@GetMapping("/api/v1/tickets/{id}")
@@ -293,6 +298,10 @@ class TicketController {
 					+ ") OR NOT EXISTS (" + myTeams + "))\n";
 			case "MY_TEAMS" -> open + " AND t.team_id IN (" + myTeams + ")\n";
 			case "OPEN" -> open + "\n";
+			case "AT_RISK" -> open + """
+					 AND EXISTS (SELECT 1 FROM sla_timer s WHERE s.ticket_id = t.id AND s.stopped_at IS NULL
+					   AND s.warned_at IS NOT NULL)
+					""";
 			case "DONE" -> " AND t.status IN ('RESOLVED', 'CLOSED')\n";
 			case "ALL" -> "\n";
 			default -> throw ApiException.badRequest("bad_queue", "Choose a queue from the list.");

@@ -9,8 +9,10 @@ import {
   Menu,
   MessageSquareText,
   ScrollText,
+  Siren,
   Sparkles,
   Tags,
+  Timer,
   Users,
   UsersRound,
   X,
@@ -24,6 +26,7 @@ import { formatDateTime, roleLabel } from '../../lib/labels.js'
 import { Brand } from '../auth/AuthLayout.jsx'
 import { can, useApplySignIn, useMe, useSignOut } from '../auth/session.js'
 import { useSwitchView } from '../demo/switch.js'
+import { NotificationBell } from '../notifications/NotificationsPage.jsx'
 
 /** Everything behind sign-in. Sends visitors who aren't signed in to the sign-in page. */
 export function RequireAuth() {
@@ -65,6 +68,8 @@ function navigationFor(me) {
         { to: '/settings/team', label: 'Team', icon: Users },
         { to: '/settings/teams', label: 'Support teams', icon: UsersRound },
         { to: '/settings/categories', label: 'Categories and tags', icon: Tags },
+        { to: '/settings/service-levels', label: 'Service levels', icon: Timer },
+        { to: '/settings/escalation-rules', label: 'Escalation rules', icon: Siren },
         { to: '/settings/saved-replies', label: 'Saved replies', icon: MessageSquareText },
         can(me, 'MANAGE_SETTINGS') && { to: '/settings/emails', label: 'Sent emails', icon: Mail },
         can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
@@ -91,9 +96,12 @@ function AppShell({ me }) {
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden print:hidden">
         <Brand />
-        <Button variant="ghost" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
-          <Menu aria-hidden="true" className="size-5" />
-        </Button>
+        <span className="flex items-center gap-1">
+          <NotificationBell />
+          <Button variant="ghost" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+            <Menu aria-hidden="true" className="size-5" />
+          </Button>
+        </span>
       </header>
       {menuOpen && <MobileMenu me={me} onClose={() => setMenuOpen(false)} />}
 
@@ -148,8 +156,9 @@ function Sidebar({ me, onNavigate }) {
   const signOut = useSignOut()
   return (
     <div className="flex h-full flex-col px-4 py-5">
-      <div className="px-2">
+      <div className="flex items-center justify-between gap-2 pl-2">
         <Brand />
+        <NotificationBell onNavigate={onNavigate} />
       </div>
       <OrganizationSwitcher me={me} />
 

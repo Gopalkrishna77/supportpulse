@@ -111,6 +111,30 @@ export function describeAuditEvent({ action, details = {} }) {
       return `restored the category ${details.name}`
     case 'tag.deleted':
       return `deleted the tag ${details.name}`
+    case 'sla.policy_updated':
+      return details.changed && details.changed !== 'none'
+        ? `changed the SLA targets for ${details.changed} priority (warning at ${details.warnPercent}%)`
+        : `set the SLA warning at ${details.warnPercent}%`
+    case 'sla.rule_created':
+      return `added the escalation rule “${details.name}”`
+    case 'sla.rule_updated':
+      return details.active === false
+        ? `turned off the escalation rule “${details.name}”`
+        : details.active === true
+          ? `turned on the escalation rule “${details.name}”`
+          : `changed the escalation rule “${details.name}”`
+    case 'sla.rule_deleted':
+      return `deleted the escalation rule “${details.name}”`
+    case 'sla.rule_applied':
+      return `applied “${details.rule}” to ${details.number}: ${details.actions || 'no change'}`
+    case 'calendar.created':
+      return `added the business calendar ${details.name}`
+    case 'calendar.updated':
+      return `changed the business calendar ${details.previousName ?? details.name}`
+    case 'calendar.deleted':
+      return `deleted the business calendar ${details.name}`
+    case 'team.calendar_changed':
+      return `set ${details.team}’s business hours to ${details.to} (was ${details.from})`
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':

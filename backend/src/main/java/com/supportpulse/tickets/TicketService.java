@@ -23,7 +23,10 @@ import com.supportpulse.audit.AuditLog;
 import com.supportpulse.customers.CustomerService;
 import com.supportpulse.identity.CurrentMember;
 import com.supportpulse.identity.Permission;
+import com.supportpulse.notifications.NotificationService;
+import com.supportpulse.notifications.NotificationService.Kind;
 import com.supportpulse.shared.ApiException;
+import com.supportpulse.sla.SlaService;
 import com.supportpulse.teams.SupportTeamService;
 import com.supportpulse.tickets.TicketController.ChangeRequest;
 import com.supportpulse.tickets.TicketController.CreateRequest;
@@ -67,11 +70,16 @@ public class TicketService {
 	private final JdbcClient jdbc;
 	private final AuditLog audit;
 	private final CustomerService customers;
+	private final SlaService sla;
+	private final NotificationService notifications;
 
-	TicketService(JdbcClient jdbc, AuditLog audit, CustomerService customers) {
+	TicketService(JdbcClient jdbc, AuditLog audit, CustomerService customers, SlaService sla,
+			NotificationService notifications) {
 		this.jdbc = jdbc;
 		this.audit = audit;
 		this.customers = customers;
+		this.sla = sla;
+		this.notifications = notifications;
 	}
 
 	// ---- Creating ----
@@ -151,6 +159,7 @@ public class TicketService {
 			.param("now", Timestamp.from(now))
 			.update();
 		event(member, id, member.userId(), "CREATED", null, "AGENT", now);
+		sla.start(member.organizationId(), id, priority, now);
 		List<String> tags = body.tags() == null ? List.of() : setTags(member, id, body.tags());
 		if (!tags.isEmpty()) {
 			event(member, id, member.userId(), "TAGS", null, String.join(", ", tags), now);
@@ -164,6 +173,8 @@ public class TicketService {
 			event(member, id, member.userId(), "ASSIGNEE", null, name, now);
 			audit.record(member.organizationId(), member.userId(), "ticket.assigned", "ticket", id,
 					Map.of("number", number, "to", name));
+			notifications.notify(member.organizationId(), List.of(body.assigneeId()), member.userId(), Kind.ASSIGNED, id,
+					"Assigned to you: " + number, body.subject().strip(), now);
 		}
 		return id;
 	}
@@ -232,6 +243,7 @@ public class TicketService {
 				VALUES (:org, :ticket, :actor, 'CREATED', NULL, 'PORTAL', :now)
 				""").param("org", organizationId).param("ticket", id).param("actor", userId)
 			.param("now", Timestamp.from(now)).update();
+		sla.start(organizationId, id, "NORMAL", now);
 		return id;
 	}
 
@@ -260,6 +272,7 @@ public class TicketService {
 		if (body.priority() != null && !priority(body.priority()).equals(t.priority())) {
 			set.put("priority", body.priority());
 			event(member, id, member.userId(), "PRIORITY", t.priority(), body.priority(), now);
+			sla.priorityChanged(member.organizationId(), id, body.priority());
 		}
 		if (body.categoryId() != null && !body.categoryId().equals(t.categoryId())) {
 			category(member, body.categoryId());
@@ -293,6 +306,7 @@ public class TicketService {
 					set.put("resolved_at", null);
 				}
 				event(member, id, member.userId(), "STATUS", t.status().name(), next.name(), now);
+				sla.statusChanged(id, t.status().name(), next.name(), now);
 				if (next == Status.ESCALATED) {
 					audit.record(member.organizationId(), member.userId(), "ticket.escalated", "ticket", id,
 							Map.of("number", t.number()));
@@ -360,6 +374,11 @@ public class TicketService {
 		}
 		audit.record(member.organizationId(), member.userId(), to == null ? "ticket.unassigned" : "ticket.assigned",
 				"ticket", id, details);
+		if (assigneeId != null) {
+			String subject = jdbc.sql("SELECT subject FROM ticket WHERE id = :id").param("id", id).query(String.class).single();
+			notifications.notify(member.organizationId(), List.of(assigneeId), member.userId(), Kind.ASSIGNED, id,
+					"Assigned to you: " + t.number(), subject, now);
+		}
 	}
 
 	// ---- Closing on its own ----

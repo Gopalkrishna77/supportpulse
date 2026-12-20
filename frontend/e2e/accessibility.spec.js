@@ -1,7 +1,17 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-const PAGES = ['/', '/settings/organization', '/settings/team', '/settings/emails', '/settings/audit']
+const PAGES = [
+  '/',
+  '/settings/organization',
+  '/settings/team',
+  '/settings/emails',
+  '/settings/audit',
+  '/settings/service-levels',
+  '/settings/escalation-rules',
+  '/notifications',
+  '/tickets?queue=AT_RISK',
+]
 
 /** Serious accessibility problems (WCAG 2.1 A and AA) on the page that is open. */
 async function problems(page) {

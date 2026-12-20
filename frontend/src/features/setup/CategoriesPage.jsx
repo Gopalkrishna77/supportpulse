@@ -153,9 +153,10 @@ function Tags({ tags, canEdit }) {
                 <button
                   type="button"
                   className="cursor-pointer text-bad underline"
+                  aria-label={`Delete #${g.name}`}
                   onClick={() => action.mutate({ path: `tags/${g.id}`, method: 'DELETE' })}
                 >
-                  Delete<span className="sr-only"> #{g.name}</span>
+                  Delete
                 </button>
               )}
             </li>

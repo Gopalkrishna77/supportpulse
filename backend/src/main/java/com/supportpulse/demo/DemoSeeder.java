@@ -15,6 +15,7 @@ import com.supportpulse.identity.CurrentMember;
 import com.supportpulse.identity.DemoAccounts;
 import com.supportpulse.identity.OrganizationProfile;
 import com.supportpulse.identity.Role;
+import com.supportpulse.sla.DemoSla;
 import com.supportpulse.teams.DemoTeams;
 import com.supportpulse.tickets.DemoTickets;
 
@@ -178,12 +179,14 @@ class DemoSeeder {
 	private final DemoCustomers customers;
 	private final DemoTeams teams;
 	private final DemoTickets tickets;
+	private final DemoSla sla;
 
-	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets) {
+	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets, DemoSla sla) {
 		this.accounts = accounts;
 		this.customers = customers;
 		this.teams = teams;
 		this.tickets = tickets;
+		this.sla = sla;
 	}
 
 	/** Creates and fills a sandbox in one transaction, and returns its admin. */
@@ -204,6 +207,17 @@ class DemoSeeder {
 						id(people, "Grace Liu"), admin.userId()));
 		UUID tech = teams.team(admin, "Technical Support", "Toronto. Integrations, the API, reminders and bugs.",
 				List.of(id(people, "Marcus Webb"), id(people, "Hana Sato"), id(people, "Ethan Clarke"), admin.userId()));
+
+		// ---- Service levels: each team's business hours, targets and escalation rules ----
+		UUID org = admin.organizationId();
+		sla.weekdays(org, care, "London office hours", "Europe/London", 8, 18);
+		sla.weekdays(org, tech, "Toronto office hours", "America/Toronto", 9, 17);
+		sla.targets(org, 75, Map.of("URGENT", new int[] { 1, 8 }, "HIGH", new int[] { 4, 24 }, "NORMAL",
+				new int[] { 8, 40 }, "LOW", new int[] { 24, 80 }));
+		sla.rule(org, "Urgent first reply overdue: tell the team leads", "BREACH", "FIRST_RESPONSE", "URGENT", true, false,
+				false);
+		sla.rule(org, "Resolution overdue: escalate", "BREACH", "RESOLUTION", null, true, false, true);
+		sla.rule(org, "High priority nearly due: raise to urgent", "WARNING", "RESOLUTION", "HIGH", false, true, false);
 
 		// ---- Categories, each routed to a team ----
 		Map<String, UUID> categories = new HashMap<>();
@@ -264,6 +278,8 @@ class DemoSeeder {
 						rating[1]);
 			}
 		}
+		// Records the warnings and breaches the history above has reached, as the minute job would.
+		sla.check(org, now);
 		return admin;
 	}
 

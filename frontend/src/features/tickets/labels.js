@@ -19,6 +19,7 @@ export const QUEUES = [
   ['UNASSIGNED', 'Unassigned', 'unassigned'],
   ['MY_TEAMS', 'My teams', 'myTeams'],
   ['OPEN', 'All open', 'open'],
+  ['AT_RISK', 'SLA at risk', 'atRisk'],
   ['DONE', 'Resolved and closed'],
   ['ALL', 'All'],
 ]
@@ -27,6 +28,27 @@ export const STATUS_HELP = {
   PENDING: 'Waiting on the customer.',
   ESCALATED: 'Needs a team lead or a specialist.',
   RESOLVED: 'Closes itself after 5 days without a reply.',
+}
+
+/** A timer's state, as words and a badge tone. Colour is never the only signal. */
+export const SLA_STATES = {
+  RUNNING: { label: 'On track', tone: 'neutral' },
+  PAUSED: { label: 'Paused', tone: 'neutral' },
+  WARNING: { label: 'Due soon', tone: 'wait' },
+  BREACHED: { label: 'Overdue', tone: 'bad' },
+  MET: { label: 'Met', tone: 'good' },
+  MISSED: { label: 'Missed', tone: 'bad' },
+}
+
+export const TIMERS = { FIRST_RESPONSE: 'First response', RESOLUTION: 'Resolution' }
+
+/** "1 h 30 m", "45 m". */
+export function formatMinutes(minutes) {
+  const m = Math.round(minutes)
+  const h = Math.floor(m / 60)
+  const rest = m % 60
+  if (h === 0) return `${rest} m`
+  return rest === 0 ? `${h} h` : `${h} h ${rest} m`
 }
 
 /** One line of a ticket's history, without the actor's name. */
@@ -55,6 +77,12 @@ export function describeEvent({ kind, from, to }) {
       return `merged ${to} into it`
     case 'SUBJECT':
       return `changed the subject to “${to}”`
+    case 'SLA_WARNING':
+      return `warned that the ${(TIMERS[to] ?? to).toLowerCase()} target is nearly due`
+    case 'SLA_BREACHED':
+      return `recorded that the ${(TIMERS[to] ?? to).toLowerCase()} target was missed`
+    case 'RULE':
+      return `applied the escalation rule “${to}”`
     default:
       return kind.toLowerCase()
   }

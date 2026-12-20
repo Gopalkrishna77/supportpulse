@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox } from 'lucide-react'
+import { Clock, Inbox } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -8,7 +8,7 @@ import { Alert, Badge, Card, EmptyState, InlineLoader, PageHeader, SelectField }
 import { api } from '../../lib/api.js'
 import { formatDateTime } from '../../lib/labels.js'
 import { can, useMe } from '../auth/session.js'
-import { PRIORITIES, QUEUES, STATUSES } from './labels.js'
+import { PRIORITIES, QUEUES, SLA_STATES, STATUSES } from './labels.js'
 
 const PAGE_SIZE = 25
 
@@ -200,6 +200,12 @@ export function TicketsPage() {
                           <Badge tone={STATUSES[t.status].tone}>{STATUSES[t.status].label}</Badge>
                           {(t.priority === 'HIGH' || t.priority === 'URGENT') && (
                             <Badge tone={PRIORITIES[t.priority].tone}>{PRIORITIES[t.priority].label}</Badge>
+                          )}
+                          {t.sla && (
+                            <Badge tone={SLA_STATES[t.sla].tone}>
+                              <Clock aria-hidden="true" className="mr-1 size-3" />
+                              {SLA_STATES[t.sla].label}
+                            </Badge>
                           )}
                         </span>
                       </td>

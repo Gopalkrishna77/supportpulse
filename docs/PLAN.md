@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 4 (customer portal) done
-- **Next action:** milestone 5, SLA (business calendars, targets, timers, escalation)
+- **Stage:** milestone 5 (SLA) done
+- **Next action:** milestone 6, email and assignment (threading, inbound webhook, simulated inbox, assignment rules)
 
 ## Milestones
 
@@ -66,6 +66,13 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-20 | Ratings: one per ticket (Good, Okay or Poor, with an optional comment), from its requester, once resolved; permanent |
 | 2026-12-20 | Replies to a closed request are refused with a pointer to start a new one; email replies to closed tickets will start linked tickets in milestone 6 |
 | 2026-12-20 | The demo includes a customer account (Rosa Diaz); a demo-only switch lets the visitor see the portal as her and come back. It works only between a demo sandbox's own demo people |
+| 2026-12-20 | SLA rules are written up in [SLA.md](SLA.md). Elapsed time is never stored: it is worked out from timestamps each time, and the minute job only records the moment a warning or breach was reached, once, so a sleeping server catches up without double alerts |
+| 2026-12-20 | A ticket's timers count in its team's calendar; no team or no calendar means around the clock in the organisation's time zone |
+| 2026-12-20 | A priority change gives running timers the new targets, still counted from the ticket's start; a policy change applies to new tickets and new priorities only, so it never makes open tickets overdue at once |
+| 2026-12-20 | Reopening carries the resolution timer on; the time spent resolved becomes a pause. Resolving also stops a first-response timer that had no reply |
+| 2026-12-20 | Escalation rules can tell team leads, raise the priority (keeping the targets), mark escalated or move to a team (the assignee stays only if they're in it). Changes are ticket events by SupportPulse and audited |
+| 2026-12-20 | Team leads manage the SLA policy, calendars and rules for the whole organisation, as they already do categories; limiting them to their own teams is left for later |
+| 2026-12-20 | Staff notifications: in the app by default, email by default for assignments, breaches and escalations; each person can change both per kind |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -81,3 +88,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-19 | Milestone 2: customer companies and people (matched by email domain), support teams and members, categories routed to teams, tags; tickets with numbers, statuses, priorities, assignment rules, permanent history and auto-close; queues with counts, filters, search and sorting; Cloudharbor demo with 2 teams, 8 categories, 10 companies and 29 tickets over three weeks | 76 back-end, 25 front-end and 6 browser tests passed locally, including accessibility on every new page in light and dark mode; screens checked by eye | Replies and internal notes come in milestone 3 |
 | 2026-12-20 | Milestone 3: public replies emailed to the customer and internal notes that never are; attachments checked by content with access-checked downloads; saved replies (shared and personal) with placeholders; merging duplicates with the customer told; first-response time; delivery status of each reply; demo conversations and saved replies | 81 back-end, 27 front-end and 7 browser tests passed locally, including accessibility in light and dark mode; screens checked by eye | Customers can't reply yet: the portal comes in milestone 4 |
 | 2026-12-20 | Milestone 4: customer portal (my requests, new request with files and topic, conversation without internal notes, replies that reopen waiting requests, ratings); invitations and removal from the contact page; customers kept off the team page and every staff endpoint; ratings shown to staff; demo customer and view switch | 85 back-end, 29 front-end and 8 browser tests passed locally, including accessibility on the portal pages in light and dark mode; screens checked on desktop and phone | Staff aren't notified of customer replies yet (milestone 5) |
+| 2026-12-20 | Milestone 5: business calendars (hours, time zone, holidays) per team; targets per priority; first-response and resolution timers with pauses, reopening and a written breakdown on each ticket; warnings, breaches and the SLA at risk queue; escalation rules; staff notifications with a bell and per-person settings; demo calendars for London and Toronto, targets and three rules | 98 back-end, 38 front-end and 9 browser tests passed locally, including hand-calculated business-time cases (weekends, holidays, time zones, clock changes, pauses) and accessibility on the new pages in light and dark mode; screens checked by eye | A demo made at a weekend shows few at-risk tickets, because recent history fell outside business hours |

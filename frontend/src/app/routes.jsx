@@ -14,6 +14,9 @@ import { TeamPage } from '../features/team/TeamPage.jsx'
 import { CompanyPage, ContactPage } from '../features/customers/CustomerPages.jsx'
 import { CustomersPage } from '../features/customers/CustomersPage.jsx'
 import { CategoriesPage } from '../features/setup/CategoriesPage.jsx'
+import { EscalationRulesPage } from '../features/setup/EscalationRulesPage.jsx'
+import { ServiceLevelsPage } from '../features/setup/ServiceLevelsPage.jsx'
+import { NotificationsPage } from '../features/notifications/NotificationsPage.jsx'
 import { SavedRepliesPage } from '../features/setup/SavedRepliesPage.jsx'
 import { SupportTeamsPage } from '../features/setup/SupportTeamsPage.jsx'
 import { NewTicketPage } from '../features/tickets/NewTicketPage.jsx'
@@ -64,6 +67,9 @@ const pages = [
       { path: 'customers/contacts/:id', element: <ContactPage /> },
       { path: 'settings/teams', element: <SupportTeamsPage /> },
       { path: 'settings/categories', element: <CategoriesPage /> },
+      { path: 'settings/service-levels', element: <ServiceLevelsPage /> },
+      { path: 'settings/escalation-rules', element: <EscalationRulesPage /> },
+      { path: 'notifications', element: <NotificationsPage /> },
       { path: 'settings/saved-replies', element: <SavedRepliesPage /> },
       { path: 'settings/organization', element: <OrganizationPage /> },
       { path: 'settings/team', element: <TeamPage /> },

@@ -22,7 +22,10 @@ import com.supportpulse.audit.AuditLog;
 import com.supportpulse.identity.CurrentMember;
 import com.supportpulse.identity.Permission;
 import com.supportpulse.mail.MailOutbox;
+import com.supportpulse.notifications.NotificationService;
+import com.supportpulse.notifications.NotificationService.Kind;
 import com.supportpulse.shared.ApiException;
+import com.supportpulse.sla.SlaService;
 import com.supportpulse.shared.Text;
 import com.supportpulse.tickets.TicketService.Locked;
 import com.supportpulse.tickets.TicketService.Status;
@@ -46,12 +49,17 @@ public class ConversationService {
 	private final TicketService tickets;
 	private final MailOutbox mail;
 	private final AuditLog audit;
+	private final SlaService sla;
+	private final NotificationService notifications;
 
-	ConversationService(JdbcClient jdbc, TicketService tickets, MailOutbox mail, AuditLog audit) {
+	ConversationService(JdbcClient jdbc, TicketService tickets, MailOutbox mail, AuditLog audit, SlaService sla,
+			NotificationService notifications) {
 		this.jdbc = jdbc;
 		this.tickets = tickets;
 		this.mail = mail;
 		this.audit = audit;
+		this.sla = sla;
+		this.notifications = notifications;
 	}
 
 	// ---- Agents ----
@@ -105,6 +113,7 @@ public class ConversationService {
 		Map<String, Object> set = new LinkedHashMap<>();
 		if (!internal && ticket.get("first_responded_at") == null) {
 			set.put("first_responded_at", Timestamp.from(now));
+			sla.firstResponse(ticketId, now);
 		}
 		Status next = afterStatus != null ? Status.valueOf(afterStatus)
 				: !internal && t.status() == Status.NEW ? Status.OPEN : t.status();
@@ -121,6 +130,7 @@ public class ConversationService {
 				set.put("resolved_at", null);
 			}
 			tickets.event(member, ticketId, member.userId(), "STATUS", t.status().name(), next.name(), now);
+			sla.statusChanged(ticketId, t.status().name(), next.name(), now);
 		}
 		tickets.save(ticketId, set, now);
 		return othersSince;
@@ -153,6 +163,7 @@ public class ConversationService {
 					VALUES (:org, :ticket, NULL, 'STATUS', :from, 'OPEN', :now)
 					""").param("org", organizationId).param("ticket", ticketId).param("from", status.name())
 				.param("now", Timestamp.from(now)).update();
+			sla.statusChanged(ticketId, status.name(), "OPEN", now);
 		}
 		else {
 			jdbc.sql("UPDATE ticket SET updated_at = :now, version = version + 1 WHERE id = :id")
@@ -160,6 +171,14 @@ public class ConversationService {
 				.param("id", ticketId)
 				.update();
 		}
+		Map<String, Object> facts = jdbc.sql("""
+				SELECT t.number, t.subject, t.assignee_id, t.team_id, k.full_name FROM ticket t JOIN contact k ON k.id = t.requester_id
+				WHERE t.id = :id
+				""").param("id", ticketId).query().singleRow();
+		UUID assignee = (UUID) facts.get("assignee_id");
+		List<UUID> who = assignee != null ? List.of(assignee) : notifications.leadsOf((UUID) facts.get("team_id"));
+		notifications.notify(organizationId, who, null, Kind.CUSTOMER_REPLIED, ticketId,
+				facts.get("full_name") + " replied on " + facts.get("number"), (String) facts.get("subject"), now);
 		return id;
 	}
 
@@ -201,6 +220,7 @@ public class ConversationService {
 		}
 		tickets.save(sourceId, set, now);
 		tickets.event(member, sourceId, member.userId(), "STATUS", source.status().name(), Status.CLOSED.name(), now);
+		sla.statusChanged(sourceId, source.status().name(), Status.CLOSED.name(), now);
 		tickets.event(member, sourceId, member.userId(), "MERGED_INTO", null, target.number(), now);
 		tickets.event(member, targetId, member.userId(), "MERGED_FROM", null, source.number(), now);
 		tickets.save(targetId, new LinkedHashMap<>(), now);

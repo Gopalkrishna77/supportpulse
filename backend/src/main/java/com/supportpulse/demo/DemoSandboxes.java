@@ -22,6 +22,13 @@ class DemoSandboxes {
 
 	/** Children before parents. Each statement is limited to the one organisation. */
 	private static final List<String> DELETES = List.of(
+			"DELETE FROM notification WHERE organization_id = :org",
+			"DELETE FROM notification_setting WHERE organization_id = :org",
+			"DELETE FROM escalation_rule WHERE organization_id = :org",
+			"DELETE FROM sla_pause WHERE organization_id = :org",
+			"DELETE FROM sla_timer WHERE organization_id = :org",
+			"DELETE FROM sla_target WHERE organization_id = :org",
+			"DELETE FROM sla_settings WHERE organization_id = :org",
 			"DELETE FROM satisfaction WHERE organization_id = :org",
 			"DELETE FROM attachment WHERE organization_id = :org",
 			"DELETE FROM ticket_message WHERE organization_id = :org",
@@ -34,6 +41,9 @@ class DemoSandboxes {
 			"DELETE FROM ticket_category WHERE organization_id = :org",
 			"DELETE FROM team_member WHERE organization_id = :org",
 			"DELETE FROM team WHERE organization_id = :org",
+			"DELETE FROM holiday WHERE organization_id = :org",
+			"DELETE FROM calendar_day WHERE organization_id = :org",
+			"DELETE FROM business_calendar WHERE organization_id = :org",
 			"DELETE FROM contact WHERE organization_id = :org",
 			"DELETE FROM customer_company WHERE organization_id = :org",
 			"DELETE FROM email_message WHERE organization_id = :org",
