@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 6 (email and assignment) done
-- **Next action:** milestone 7, knowledge base and classification
+- **Stage:** milestone 7 (knowledge base and classification) done
+- **Next action:** milestone 8, analytics and dashboard
 
 ## Milestones
 
@@ -78,6 +78,10 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-20 | The inbound signing secret is stored readable, because checking a signature needs it; only admins can see or replace it |
 | 2026-12-20 | SupportPulse may write internal notes (automatic replies, files left out). Customer messages must still be public, enforced by the database |
 | 2026-12-20 | Teams leave tickets unassigned, take turns or pick the fewest open. Availability is a simple switch; going away never moves existing tickets |
+| 2026-12-20 | Knowledge base and classification rules are written up in [KNOWLEDGE.md](KNOWLEDGE.md). Articles have a working copy and permanent published versions; customer searches read published versions only |
+| 2026-12-20 | Articles use ticket categories rather than a second list, and light formatting shown without HTML |
+| 2026-12-20 | The help centre is inside the portal, for signed-in customers. A public one would need its own address per organisation |
+| 2026-12-20 | Classification rules only suggest; an agent accepts each part or dismisses them, and the decision is stored |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -95,3 +99,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-20 | Milestone 4: customer portal (my requests, new request with files and topic, conversation without internal notes, replies that reopen waiting requests, ratings); invitations and removal from the contact page; customers kept off the team page and every staff endpoint; ratings shown to staff; demo customer and view switch | 85 back-end, 29 front-end and 8 browser tests passed locally, including accessibility on the portal pages in light and dark mode; screens checked on desktop and phone | Staff aren't notified of customer replies yet (milestone 5) |
 | 2026-12-20 | Milestone 5: business calendars (hours, time zone, holidays) per team; targets per priority; first-response and resolution timers with pauses, reopening and a written breakdown on each ticket; warnings, breaches and the SLA at risk queue; escalation rules; staff notifications with a bell and per-person settings; demo calendars for London and Toronto, targets and three rules | 98 back-end, 38 front-end and 9 browser tests passed locally, including hand-calculated business-time cases (weekends, holidays, time zones, clock changes, pauses) and accessibility on the new pages in light and dark mode; screens checked by eye | A demo made at a weekend shows few at-risk tickets, because recent history fell outside business hours |
 | 2026-12-20 | Milestone 6: signed inbound email webhook with duplicate guard, threading, follow-ups, automatic-reply handling and rate limits; threading headers and acknowledgements on outgoing email; simulated inbox and log of received email; agent availability; assignment rules per team; Assignee away queue; sample emails in the demo | 114 back-end, 42 front-end and 10 browser tests passed locally, including the same email delivered four times at once, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | No adapter for a real email provider yet |
+| 2026-12-20 | Milestone 7: articles with drafts, publishing, versions and take-down; help centre with search and feedback in the portal; suggested articles for customers and agents; classification rules with suggestions agents accept in part; demo with 7 published articles, a draft and five rules | 120 back-end, 48 front-end and 11 browser tests passed locally, including drafts never reaching customers, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | Search works in English only |

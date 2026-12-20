@@ -23,8 +23,11 @@ public class DemoTickets {
 	private final SavedReplyController savedReplies;
 	private final JdbcClient jdbc;
 
+	private final ClassificationController classification;
+
 	DemoTickets(TicketService tickets, ConversationService conversation, CategoryController categories,
-			SavedReplyController savedReplies, JdbcClient jdbc) {
+			SavedReplyController savedReplies, ClassificationController classification, JdbcClient jdbc) {
+		this.classification = classification;
 		this.tickets = tickets;
 		this.conversation = conversation;
 		this.categories = categories;
@@ -59,6 +62,11 @@ public class DemoTickets {
 
 	public void savedReply(CurrentMember lead, String title, String body) {
 		savedReplies.create(lead, new SavedReplyController.SavedReplyRequest(title, body, true));
+	}
+
+	public void classificationRule(CurrentMember lead, String name, List<String> words, UUID category, String priority,
+			List<String> tags) {
+		classification.create(lead, new ClassificationController.RuleRequest(name, words, category, priority, tags, true));
 	}
 
 	public UUID category(CurrentMember admin, String name, UUID team) {

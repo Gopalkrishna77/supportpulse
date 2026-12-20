@@ -8,6 +8,7 @@ import { api, ApiError } from '../../lib/api.js'
 import { formatDateTime } from '../../lib/labels.js'
 import { useMe } from '../auth/session.js'
 import { STATUSES } from './labels.js'
+import { ArticlesForReply } from './Suggestions.jsx'
 
 const MAX_FILE = 5 * 1024 * 1024
 const MAX_TOTAL = 20 * 1024 * 1024
@@ -248,6 +249,9 @@ export function Composer({ t }) {
               </option>
             ))}
           </SelectField>
+        )}
+        {!internal && (
+          <ArticlesForReply t={t} onInsert={(text) => setBody((current) => (current ? `${current}\n\n` : '') + text)} />
         )}
         <TextAreaField
           label={internal ? 'Note' : 'Reply'}

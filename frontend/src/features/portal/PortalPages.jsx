@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Inbox, LogOut, Plus, Sparkles } from 'lucide-react'
+import { BookOpen, Inbox, LogOut, Plus, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 
@@ -23,6 +23,7 @@ import { Brand } from '../auth/AuthLayout.jsx'
 import { useMe, useSignOut } from '../auth/session.js'
 import { useSwitchView } from '../demo/switch.js'
 import { ConversationCard } from '../tickets/Conversation.jsx'
+import { SuggestedArticles } from './HelpPages.jsx'
 
 /** How a request's status reads to a customer. */
 export const CUSTOMER_STATUS = {
@@ -77,6 +78,9 @@ function PortalShell({ me }) {
             </NavLink>
             <NavLink to="/portal/new" className={link}>
               <Plus aria-hidden="true" className="size-4" /> New request
+            </NavLink>
+            <NavLink to="/portal/help" className={link}>
+              <BookOpen aria-hidden="true" className="size-4" /> Help centre
             </NavLink>
             <Button variant="ghost" onClick={() => signOut.mutate()}>
               <LogOut aria-hidden="true" className="size-4" /> Sign out
@@ -293,6 +297,7 @@ export function PortalNewTicketPage() {
             error={errors.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
+          <SuggestedArticles subject={form.subject} description={form.description} />
           <FilePicker
             id="new-request-files"
             files={files}

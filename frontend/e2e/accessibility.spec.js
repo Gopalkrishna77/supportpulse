@@ -11,6 +11,9 @@ const PAGES = [
   '/settings/escalation-rules',
   '/notifications',
   '/settings/teams',
+  '/settings/classification',
+  '/knowledge',
+  '/knowledge/new',
   '/settings/incoming-email',
   '/tickets?queue=AWAY',
   '/tickets?queue=AT_RISK',
@@ -24,7 +27,7 @@ async function problems(page) {
 
 for (const colorScheme of ['light', 'dark']) {
   test(`every page passes the accessibility checks in ${colorScheme} mode`, async ({ page }) => {
-    test.setTimeout(120_000)
+    test.setTimeout(300_000)
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await page.goto('/login')
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
@@ -35,7 +38,13 @@ for (const colorScheme of ['light', 'dark']) {
     const tickets = await (await page.request.get('/api/v1/tickets?queue=ALL&size=100')).json()
     const companies = await (await page.request.get('/api/v1/companies?size=1')).json()
     const contacts = await (await page.request.get('/api/v1/contacts?size=1')).json()
+    const articles = await (await page.request.get('/api/v1/articles')).json()
+    const published = articles.items.find((a) => a.state === 'PUBLISHED').id
+    const emailed = tickets.items.find((t) => t.subject.startsWith('Importing patients')).id
     const details = [
+      `/knowledge/${published}`,
+      `/knowledge/${articles.items.find((a) => a.state === 'CHANGED').id}`,
+      `/tickets/${emailed}`,
       `/tickets/${tickets.items.find((t) => t.status === 'ESCALATED').id}`,
       `/tickets/${tickets.items.find((t) => t.status === 'CLOSED').id}`,
       `/customers/companies/${companies.items[0].id}`,
@@ -53,7 +62,13 @@ for (const colorScheme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'See the customer portal as Rosa Diaz' }).click()
     await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
     const mine = await (await page.request.get('/api/v1/portal/tickets?status=ALL')).json()
-    for (const path of ['/portal', '/portal/new', ...mine.items.map((t) => `/portal/tickets/${t.id}`)]) {
+    for (const path of [
+      '/portal',
+      '/portal/new',
+      '/portal/help',
+      `/portal/help/${published}`,
+      ...mine.items.map((t) => `/portal/tickets/${t.id}`),
+    ]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await page.waitForLoadState('networkidle')

@@ -16,6 +16,7 @@ import com.supportpulse.identity.DemoAccounts;
 import com.supportpulse.identity.OrganizationProfile;
 import com.supportpulse.identity.Role;
 import com.supportpulse.inbound.DemoInbound;
+import com.supportpulse.knowledge.DemoKnowledge;
 import com.supportpulse.sla.DemoSla;
 import com.supportpulse.teams.DemoTeams;
 import com.supportpulse.tickets.DemoTickets;
@@ -182,9 +183,11 @@ class DemoSeeder {
 	private final DemoTickets tickets;
 	private final DemoSla sla;
 	private final DemoInbound inbound;
+	private final DemoKnowledge knowledge;
 
 	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets, DemoSla sla,
-			DemoInbound inbound) {
+			DemoInbound inbound, DemoKnowledge knowledge) {
+		this.knowledge = knowledge;
 		this.inbound = inbound;
 		this.accounts = accounts;
 		this.customers = customers;
@@ -284,6 +287,32 @@ class DemoSeeder {
 						rating[1]);
 			}
 		}
+		// ---- Help articles: written by agents, published by their team leads ----
+		Map<String, UUID> articles = new HashMap<>();
+		for (DemoArticles.Article a : DemoArticles.PUBLISHED) {
+			articles.put(a.title(), knowledge.article(people.get(a.author()), people.get(a.lead()),
+					now.minusSeconds(a.daysAgo() * 86_400L), categories.get(a.category()), a.title(), a.body()));
+		}
+		// One with an edit customers don't see yet, and one that is still a draft.
+		knowledge.edit(people.get("Ethan Clarke"), articles.get("Change when reminders go out"), now.minusSeconds(3 * 86_400),
+				"## Reminders in spam\n\nAsk clients to add **reminders@cloudharbor.example** to their contacts.");
+		knowledge.article(people.get("Grace Liu"), null, now.minusSeconds(86_400), categories.get("Account & login"),
+				"Import clients from a spreadsheet",
+				"Save your spreadsheet as a CSV file with one client per row:\n\n- First name and last name\n- Email address or "
+						+ "phone number\n\nNext: add screenshots of the import page.");
+
+		// ---- Classification rules: suggestions an agent can accept ----
+		tickets.classificationRule(amelia, "Service is down", List.of("outage", "is down", "page down", "error for every visitor"),
+				categories.get("Bug report"), "URGENT", List.of("outage"));
+		tickets.classificationRule(amelia, "Money is missing", List.of("payout*", "charged twice", "refund*"),
+				categories.get("Payments & payouts"), "HIGH", List.of("payments"));
+		tickets.classificationRule(amelia, "Can't sign in", List.of("locked out", "can't sign in", "password reset"),
+				categories.get("Account & login"), "HIGH", List.of("login"));
+		tickets.classificationRule(amelia, "Moving data in", List.of("import*", "spreadsheet", "csv"),
+				categories.get("Account & login"), null, List.of("import"));
+		tickets.classificationRule(amelia, "Ideas", List.of("it would be great if", "feature request", "dark mode"),
+				categories.get("Feature request"), "LOW", List.of("idea"));
+
 		// ---- Email and assignment: new tickets from here on are given out automatically ----
 		inbound.setUp(org, care);
 		teams.assignment(admin, care, "FEWEST_OPEN");

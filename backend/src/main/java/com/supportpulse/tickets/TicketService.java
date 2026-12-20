@@ -537,12 +537,7 @@ public class TicketService {
 			if (r == null || r.isBlank()) {
 				continue;
 			}
-			String name = r.strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
-			if (!name.matches("[a-z0-9][a-z0-9-]{0,29}")) {
-				throw ApiException.field(HttpStatus.BAD_REQUEST, "bad_tag", "tags",
-						"Tags use letters, digits and dashes, up to 30 characters: \"" + r.strip() + "\" doesn't.");
-			}
-			names.add(name);
+			names.add(tagName(r));
 		}
 		if (names.size() > MAX_TAGS) {
 			throw ApiException.field(HttpStatus.BAD_REQUEST, "too_many_tags", "tags", "Use " + MAX_TAGS + " tags or fewer.");
@@ -558,6 +553,16 @@ public class TicketService {
 					""").param("org", member.organizationId()).param("ticket", ticketId).param("name", name).update();
 		}
 		return names.stream().sorted().toList();
+	}
+
+	/** "Billing Issue" becomes "billing-issue". */
+	static String tagName(String raw) {
+		String name = raw.strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", "-");
+		if (!name.matches("[a-z0-9][a-z0-9-]{0,29}")) {
+			throw ApiException.field(HttpStatus.BAD_REQUEST, "bad_tag", "tags",
+					"Tags use letters, digits and dashes, up to 30 characters: \"" + raw.strip() + "\" doesn't.");
+		}
+		return name;
 	}
 
 	List<String> tagNames(UUID ticketId) {

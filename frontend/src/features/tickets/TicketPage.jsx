@@ -10,6 +10,7 @@ import { useMe } from '../auth/session.js'
 import { Composer, ConversationCard, MergeCard } from './Conversation.jsx'
 import { describeEvent, PRIORITIES, STATUS_HELP, STATUSES } from './labels.js'
 import { SlaCard } from './SlaCard.jsx'
+import { SuggestionsCard } from './Suggestions.jsx'
 import { useStaff, useTeams } from './TicketsPage.jsx'
 
 const CHANNELS = { AGENT: 'Added by an agent', PORTAL: 'Customer portal', EMAIL: 'Email' }
@@ -133,6 +134,7 @@ function Detail({ t }) {
           </Card>
         </div>
         <div className="space-y-6">
+          <SuggestionsCard t={t} />
           <SlaCard t={t} />
           <Assignment key={`assign-${t.version}`} t={t} />
           <Properties key={t.version} t={t} />

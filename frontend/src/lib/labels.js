@@ -121,6 +121,20 @@ export function describeAuditEvent({ action, details = {} }) {
       return details.away ? `marked ${details.member} as away` : `marked ${details.member} as available`
     case 'team.assignment_changed':
       return `set ${details.team}’s new tickets to ${{ MANUAL: 'wait unassigned', ROUND_ROBIN: 'round robin', FEWEST_OPEN: 'fewest open tickets' }[details.to] ?? details.to}`
+    case 'article.created':
+      return `drafted the article “${details.title}”`
+    case 'article.published':
+      return `published the article “${details.title}” (version ${details.number})`
+    case 'article.unpublished':
+      return `took down the article “${details.title}”`
+    case 'article.deleted':
+      return `deleted the draft “${details.title}”`
+    case 'classification.rule_created':
+      return `added the classification rule “${details.name}”`
+    case 'classification.rule_updated':
+      return `changed the classification rule “${details.name}”`
+    case 'classification.rule_deleted':
+      return `deleted the classification rule “${details.name}”`
     case 'sla.policy_updated':
       return details.changed && details.changed !== 'none'
         ? `changed the SLA targets for ${details.changed} priority (warning at ${details.warnPercent}%)`

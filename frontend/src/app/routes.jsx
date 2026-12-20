@@ -15,6 +15,9 @@ import { CompanyPage, ContactPage } from '../features/customers/CustomerPages.js
 import { CustomersPage } from '../features/customers/CustomersPage.jsx'
 import { CategoriesPage } from '../features/setup/CategoriesPage.jsx'
 import { EscalationRulesPage } from '../features/setup/EscalationRulesPage.jsx'
+import { ClassificationRulesPage } from '../features/setup/ClassificationRulesPage.jsx'
+import { ArticlePage, KnowledgePage, NewArticlePage } from '../features/knowledge/KnowledgePages.jsx'
+import { HelpArticlePage, HelpPage } from '../features/portal/HelpPages.jsx'
 import { ServiceLevelsPage } from '../features/setup/ServiceLevelsPage.jsx'
 import { IncomingEmailPage } from '../features/inbound/IncomingEmailPage.jsx'
 import { NotificationsPage } from '../features/notifications/NotificationsPage.jsx'
@@ -51,6 +54,8 @@ const pages = [
       { index: true, element: <PortalTicketsPage /> },
       { path: 'new', element: <PortalNewTicketPage /> },
       { path: 'tickets/:id', element: <PortalTicketPage /> },
+      { path: 'help', element: <HelpPage /> },
+      { path: 'help/:id', element: <HelpArticlePage /> },
     ],
   },
   {
@@ -66,6 +71,10 @@ const pages = [
       { path: 'customers/companies/:id', element: <CompanyPage /> },
       { path: 'customers/contacts/new', element: <ContactPage /> },
       { path: 'customers/contacts/:id', element: <ContactPage /> },
+      { path: 'knowledge', element: <KnowledgePage /> },
+      { path: 'knowledge/new', element: <NewArticlePage /> },
+      { path: 'knowledge/:id', element: <ArticlePage /> },
+      { path: 'settings/classification', element: <ClassificationRulesPage /> },
       { path: 'settings/teams', element: <SupportTeamsPage /> },
       { path: 'settings/categories', element: <CategoriesPage /> },
       { path: 'settings/service-levels', element: <ServiceLevelsPage /> },

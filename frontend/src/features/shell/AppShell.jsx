@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import {
+  BookOpen,
   Building,
   Building2,
   Inbox,
@@ -16,6 +17,7 @@ import {
   Timer,
   Users,
   UsersRound,
+  WandSparkles,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -61,6 +63,7 @@ function navigationFor(me) {
         { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/tickets', label: 'Tickets', icon: Inbox },
         { to: '/customers', label: 'Customers', icon: Building },
+        { to: '/knowledge', label: 'Knowledge base', icon: BookOpen },
       ],
     },
     {
@@ -70,6 +73,7 @@ function navigationFor(me) {
         { to: '/settings/team', label: 'Team', icon: Users },
         { to: '/settings/teams', label: 'Support teams', icon: UsersRound },
         { to: '/settings/categories', label: 'Categories and tags', icon: Tags },
+        { to: '/settings/classification', label: 'Classification rules', icon: WandSparkles },
         { to: '/settings/service-levels', label: 'Service levels', icon: Timer },
         { to: '/settings/escalation-rules', label: 'Escalation rules', icon: Siren },
         { to: '/settings/saved-replies', label: 'Saved replies', icon: MessageSquareText },
