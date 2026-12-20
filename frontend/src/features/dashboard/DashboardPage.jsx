@@ -90,7 +90,7 @@ function RecentActivity() {
           {events.data.items.map((e) => (
             <li key={e.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
               <span>
-                <strong className="font-medium">{e.actorName ?? 'Someone'}</strong> {describeAuditEvent(e)}
+                <strong className="font-medium">{e.actorName ?? 'SupportPulse'}</strong> {describeAuditEvent(e)}
               </span>
               <time dateTime={e.occurredAt} className="text-sm text-ink-soft">
                 {formatDateTime(e.occurredAt)}

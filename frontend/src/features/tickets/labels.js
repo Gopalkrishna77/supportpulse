@@ -20,6 +20,7 @@ export const QUEUES = [
   ['MY_TEAMS', 'My teams', 'myTeams'],
   ['OPEN', 'All open', 'open'],
   ['AT_RISK', 'SLA at risk', 'atRisk'],
+  ['AWAY', 'Assignee away', 'away'],
   ['DONE', 'Resolved and closed'],
   ['ALL', 'All'],
 ]

@@ -56,14 +56,18 @@ public class MailDispatcher {
 
 	private boolean sendOne() {
 		var next = jdbc.sql("""
-				SELECT id, to_address, subject, body_text, attempts FROM email_message
+				SELECT id, to_address, subject, body_text, attempts, message_id, in_reply_to, references_header, reply_to,
+				       auto_submitted
+				FROM email_message
 				WHERE status = 'PENDING' AND next_attempt_at <= now()
 				ORDER BY next_attempt_at
 				LIMIT 1
 				FOR UPDATE SKIP LOCKED
 				""")
 			.query((rs, n) -> new Object[] { rs.getObject(1, UUID.class),
-					new EmailSender.OutgoingEmail(rs.getString(2), rs.getString(3), rs.getString(4)), rs.getInt(5) })
+					new EmailSender.OutgoingEmail(rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(6),
+							rs.getString(7), rs.getString(8), rs.getString(9), rs.getBoolean(10)),
+					rs.getInt(5) })
 			.optional();
 		if (next.isEmpty()) {
 			return false;

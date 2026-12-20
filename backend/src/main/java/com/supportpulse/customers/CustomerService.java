@@ -245,10 +245,37 @@ public class CustomerService {
 		return existing != null ? existing : insertContact(member, fullName, clean, null, null, null, null);
 	}
 
+	/**
+	 * The contact with this address, or a new one for someone who wrote in for the first time.
+	 * New contacts get no portal account until someone invites them.
+	 */
+	@Transactional
+	public UUID findOrCreateContactFromEmail(UUID organizationId, String fullName, String email) {
+		String clean = email.strip().toLowerCase(Locale.ROOT);
+		UUID existing = jdbc.sql("SELECT id FROM contact WHERE organization_id = :org AND email = :email")
+			.param("org", organizationId)
+			.param("email", clean)
+			.query(UUID.class)
+			.optional()
+			.orElse(null);
+		if (existing != null) {
+			return existing;
+		}
+		String name = fullName == null || fullName.isBlank() ? clean.substring(0, clean.indexOf('@')) : fullName.strip();
+		return insertContact(organizationId, null, name.length() > 100 ? name.substring(0, 100) : name, clean, null, null,
+				companyForDomain(organizationId, clean), null);
+	}
+
 	private UUID insertContact(CurrentMember member, String fullName, String email, String phone, String jobTitle,
 			UUID companyId, String notes) {
 		String clean = email.strip().toLowerCase(Locale.ROOT);
-		UUID company = companyId != null ? checkCompany(member, companyId) : companyForDomain(member, clean);
+		UUID company = companyId != null ? checkCompany(member, companyId) : companyForDomain(member.organizationId(), clean);
+		return insertContact(member.organizationId(), member.userId(), fullName, email, phone, jobTitle, company, notes);
+	}
+
+	private UUID insertContact(UUID organizationId, UUID actorId, String fullName, String email, String phone,
+			String jobTitle, UUID company, String notes) {
+		String clean = email.strip().toLowerCase(Locale.ROOT);
 		UUID id = UUID.randomUUID();
 		Instant now = Instant.now();
 		try {
@@ -258,7 +285,7 @@ public class CustomerService {
 					VALUES (:id, :org, :company, :name, :email, :phone, :title, :notes, :now, :now)
 					""")
 				.param("id", id)
-				.param("org", member.organizationId())
+				.param("org", organizationId)
 				.param("company", company)
 				.param("name", fullName.strip())
 				.param("email", clean)
@@ -275,7 +302,7 @@ public class CustomerService {
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("name", fullName.strip());
 		details.put("email", clean);
-		audit.record(member.organizationId(), member.userId(), "contact.created", "contact", id, details);
+		audit.record(organizationId, actorId, "contact.created", "contact", id, details);
 		return id;
 	}
 
@@ -384,11 +411,11 @@ public class CustomerService {
 		return companyId;
 	}
 
-	private UUID companyForDomain(CurrentMember member, String email) {
+	private UUID companyForDomain(UUID organizationId, String email) {
 		String domain = email.substring(email.indexOf('@') + 1);
 		return jdbc.sql("""
 				SELECT id FROM customer_company WHERE organization_id = :org AND email_domain = :domain AND archived_at IS NULL
-				""").param("org", member.organizationId()).param("domain", domain).query(UUID.class).optional().orElse(null);
+				""").param("org", organizationId).param("domain", domain).query(UUID.class).optional().orElse(null);
 	}
 
 	private static String domain(String value) {

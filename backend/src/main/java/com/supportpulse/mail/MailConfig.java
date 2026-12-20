@@ -1,6 +1,7 @@
 package com.supportpulse.mail;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -45,12 +46,34 @@ class MailConfig {
 
 			@Override
 			public String send(OutgoingEmail email) {
+				Map<String, Object> body = new LinkedHashMap<>();
+				body.put("sender", Map.of("email", fromEmail, "name", fromName));
+				body.put("to", List.of(Map.of("email", email.to())));
+				body.put("subject", email.subject());
+				body.put("textContent", email.body());
+				if (email.replyTo() != null) {
+					body.put("replyTo", Map.of("email", email.replyTo()));
+				}
+				Map<String, String> headers = new LinkedHashMap<>();
+				if (email.messageId() != null) {
+					headers.put("Message-Id", email.messageId());
+				}
+				if (email.inReplyTo() != null) {
+					headers.put("In-Reply-To", email.inReplyTo());
+				}
+				if (email.references() != null) {
+					headers.put("References", email.references());
+				}
+				if (email.autoSubmitted()) {
+					headers.put("Auto-Submitted", "auto-replied");
+				}
+				if (!headers.isEmpty()) {
+					body.put("headers", headers);
+				}
 				Map<?, ?> response = client.post()
 					.uri("/v3/smtp/email")
 					.contentType(MediaType.APPLICATION_JSON)
-					.body(Map.of("sender", Map.of("email", fromEmail, "name", fromName), "to",
-							List.of(Map.of("email", email.to())), "subject", email.subject(), "textContent",
-							email.body()))
+					.body(body)
 					.retrieve()
 					.body(Map.class);
 				return response == null ? null : String.valueOf(response.get("messageId"));

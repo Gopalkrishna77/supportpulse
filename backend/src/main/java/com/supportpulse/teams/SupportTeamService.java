@@ -23,6 +23,8 @@ import com.supportpulse.identity.Permission;
 import com.supportpulse.identity.Role;
 import com.supportpulse.shared.ApiException;
 import com.supportpulse.shared.Text;
+import com.supportpulse.teams.SupportTeamController.Availability;
+import com.supportpulse.tickets.AutoAssignment;
 import com.supportpulse.teams.SupportTeamController.Person;
 import com.supportpulse.teams.SupportTeamController.StaffMember;
 import com.supportpulse.teams.SupportTeamController.TeamRequest;
@@ -61,19 +63,19 @@ public class SupportTeamService {
 		member.requireStaff();
 		Map<String, Object> t = team(member, id);
 		List<Person> members = jdbc.sql("""
-				SELECT u.id, u.full_name, m.role FROM team_member tm
+				SELECT u.id, u.full_name, m.role, m.away_since IS NOT NULL FROM team_member tm
 				JOIN app_user u ON u.id = tm.user_id
 				JOIN membership m ON m.user_id = tm.user_id AND m.organization_id = tm.organization_id
 				WHERE tm.team_id = :id ORDER BY lower(u.full_name)
 				""")
 			.param("id", id)
-			.query((rs, n) -> new Person(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)))
+			.query((rs, n) -> new Person(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4)))
 			.list();
 		long open = jdbc.sql("""
 				SELECT count(*) FROM ticket WHERE team_id = :id AND status IN ('NEW', 'OPEN', 'PENDING', 'ESCALATED')
 				""").param("id", id).query(Long.class).single();
 		return new TeamView(id, (String) t.get("name"), (String) t.get("description"), t.get("archived_at") != null,
-				members, open, canEdit(member, id));
+				members, open, canEdit(member, id), (String) t.get("assignment_mode"));
 	}
 
 	@Transactional
@@ -219,7 +221,10 @@ public class SupportTeamService {
 				.add(rs.getObject(2, UUID.class)))
 			.list();
 		return jdbc.sql("""
-				SELECT u.id, u.full_name, u.email, m.role FROM membership m JOIN app_user u ON u.id = m.user_id
+				SELECT u.id, u.full_name, u.email, m.role, m.away_since IS NOT NULL,
+				       (SELECT count(*) FROM ticket k WHERE k.organization_id = m.organization_id AND k.assignee_id = u.id
+				          AND k.status IN ('NEW', 'OPEN', 'PENDING', 'ESCALATED'))
+				FROM membership m JOIN app_user u ON u.id = m.user_id
 				WHERE m.organization_id = :org AND m.status = 'ACTIVE' AND m.role IN """ + WORKING_ROLES + """
 				 ORDER BY lower(u.full_name)
 				""")
@@ -227,9 +232,75 @@ public class SupportTeamService {
 			.query((rs, n) -> {
 				UUID id = rs.getObject(1, UUID.class);
 				return new StaffMember(id, rs.getString(2), rs.getString(3), rs.getString(4),
-						teams.getOrDefault(id, List.of()));
+						teams.getOrDefault(id, List.of()), rs.getBoolean(5), rs.getLong(6));
 			})
 			.list();
+	}
+
+	@Transactional
+	void setAssignment(CurrentMember member, UUID id, String mode) {
+		requireEdit(member, id);
+		if (!AutoAssignment.MODES.contains(mode)) {
+			throw ApiException.field(HttpStatus.BAD_REQUEST, "bad_mode", "mode", "Choose how tickets are given out.");
+		}
+		Map<String, Object> t = team(member, id);
+		if (mode.equals(t.get("assignment_mode"))) {
+			return;
+		}
+		jdbc.sql("UPDATE team SET assignment_mode = :mode, updated_at = now() WHERE id = :id")
+			.param("mode", mode)
+			.param("id", id)
+			.update();
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("team", t.get("name"));
+		details.put("from", t.get("assignment_mode"));
+		details.put("to", mode);
+		audit.record(member.organizationId(), member.userId(), "team.assignment_changed", "team", id, details);
+	}
+
+	@Transactional(readOnly = true)
+	Availability availability(CurrentMember member, UUID userId) {
+		member.requireStaff();
+		return jdbc.sql("SELECT away_since FROM membership WHERE organization_id = :org AND user_id = :user")
+			.param("org", member.organizationId())
+			.param("user", userId)
+			.query((rs, n) -> {
+				Timestamp away = rs.getTimestamp(1);
+				return new Availability(userId, away != null, away == null ? null : away.toInstant());
+			})
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Person"));
+	}
+
+	/**
+	 * Marks someone away or back. Anyone who works tickets sets their own; team leads and admins
+	 * set anyone's who works tickets.
+	 */
+	@Transactional
+	void setAvailability(CurrentMember member, UUID userId, boolean away) {
+		member.require(Permission.WORK_TICKETS);
+		boolean self = member.userId().equals(userId);
+		if (!self && !member.can(Permission.ASSIGN_TICKETS)) {
+			throw ApiException.forbidden();
+		}
+		Map<String, Object> m = jdbc.sql("""
+				SELECT u.full_name, m.away_since FROM membership m JOIN app_user u ON u.id = m.user_id
+				WHERE m.organization_id = :org AND m.user_id = :user AND m.status = 'ACTIVE' AND m.role IN """ + WORKING_ROLES + """
+				""").param("org", member.organizationId()).param("user", userId).query().listOfRows().stream().findFirst()
+			.orElseThrow(() -> ApiException.notFound("Person"));
+		if ((m.get("away_since") != null) == away) {
+			return;
+		}
+		jdbc.sql("UPDATE membership SET away_since = " + (away ? "now()" : "NULL")
+				+ ", updated_at = now() WHERE organization_id = :org AND user_id = :user")
+			.param("org", member.organizationId())
+			.param("user", userId)
+			.update();
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("member", m.get("full_name"));
+		details.put("away", away);
+		audit.record(member.organizationId(), member.userId(), "member.availability_changed", "membership", userId,
+				details);
 	}
 
 	/** Admins edit any team; team leads edit the teams they are on. */

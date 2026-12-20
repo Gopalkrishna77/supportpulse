@@ -26,6 +26,7 @@ import com.supportpulse.notifications.NotificationService.Kind;
 import com.supportpulse.sla.BusinessTime.Calendar;
 import com.supportpulse.sla.BusinessTime.Count;
 import com.supportpulse.sla.BusinessTime.Hours;
+import com.supportpulse.tickets.AutoAssignment;
 
 /**
  * Service-level timers. Elapsed time is always worked out from stored timestamps in the ticket's
@@ -52,7 +53,10 @@ public class SlaService {
 	private final NotificationService notifications;
 	private final AuditLog audit;
 
-	SlaService(JdbcClient jdbc, NotificationService notifications, AuditLog audit) {
+	private final AutoAssignment autoAssignment;
+
+	SlaService(JdbcClient jdbc, NotificationService notifications, AuditLog audit, AutoAssignment autoAssignment) {
+		this.autoAssignment = autoAssignment;
 		this.jdbc = jdbc;
 		this.notifications = notifications;
 		this.audit = audit;
@@ -360,6 +364,10 @@ public class SlaService {
 					event(t, "ASSIGNEE", (String) ticket.get("assignee_name"), null, now);
 				}
 				done.add("moved to " + target.get("name"));
+				if (!stays) {
+					// The new team's assignment rule, if it has one, picks someone there.
+					autoAssignment.assign(ticketId, now);
+				}
 			}
 		}
 		if ((Boolean) rule.get("notify_team_leads")) {

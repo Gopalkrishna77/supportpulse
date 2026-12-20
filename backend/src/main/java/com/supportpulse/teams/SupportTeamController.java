@@ -1,5 +1,6 @@
 package com.supportpulse.teams;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,14 +31,24 @@ class SupportTeamController {
 	record MembersRequest(@NotNull @Size(max = 200) List<UUID> userIds) {
 	}
 
-	record Person(UUID userId, String fullName, String role) {
+	record Person(UUID userId, String fullName, String role, boolean away) {
 	}
 
 	record TeamView(UUID id, String name, String description, boolean archived, List<Person> members, long openTickets,
-			boolean canEdit) {
+			boolean canEdit, String assignmentMode) {
 	}
 
-	record StaffMember(UUID userId, String fullName, String email, String role, List<UUID> teamIds) {
+	record AssignmentRequest(@NotNull String mode) {
+	}
+
+	record AvailabilityRequest(boolean away) {
+	}
+
+	record Availability(UUID userId, boolean away, Instant awaySince) {
+	}
+
+	record StaffMember(UUID userId, String fullName, String email, String role, List<UUID> teamIds, boolean away,
+			long openTickets) {
 	}
 
 	record Teams(List<TeamView> teams, boolean canCreate) {
@@ -87,6 +98,32 @@ class SupportTeamController {
 	TeamView restore(CurrentMember member, @PathVariable UUID id) {
 		teams.archive(member, id, false);
 		return teams.view(member, id);
+	}
+
+	/** How new unassigned tickets in the team are given out: MANUAL, ROUND_ROBIN or FEWEST_OPEN. */
+	@PutMapping("/api/v1/teams/{id}/assignment")
+	TeamView assignment(CurrentMember member, @PathVariable UUID id, @Valid @RequestBody AssignmentRequest body) {
+		teams.setAssignment(member, id, body.mode());
+		return teams.view(member, id);
+	}
+
+	@GetMapping("/api/v1/me/availability")
+	Availability myAvailability(CurrentMember member) {
+		return teams.availability(member, member.userId());
+	}
+
+	/** Away: automatic assignment passes you by. Your tickets stay yours. */
+	@PutMapping("/api/v1/me/availability")
+	Availability setMyAvailability(CurrentMember member, @RequestBody AvailabilityRequest body) {
+		teams.setAvailability(member, member.userId(), body.away());
+		return teams.availability(member, member.userId());
+	}
+
+	/** Team leads and admins mark someone else away or back, for example when they are ill. */
+	@PutMapping("/api/v1/staff/{userId}/availability")
+	Availability setAvailability(CurrentMember member, @PathVariable UUID userId, @RequestBody AvailabilityRequest body) {
+		teams.setAvailability(member, userId, body.away());
+		return teams.availability(member, userId);
 	}
 
 	/** Everyone who can work tickets, with their teams: for assignment pickers and team editing. */

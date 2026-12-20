@@ -30,7 +30,7 @@ public class ConversationQueries {
 	}
 
 	public record Item(String id, long seq, String kind, String visibility, String authorKind, String authorName,
-			String body, Instant at, List<File> files, Delivery delivery, FromTicket fromTicket) {
+			String body, Instant at, List<File> files, Delivery delivery, FromTicket fromTicket, boolean viaEmail) {
 	}
 
 	private final JdbcClient jdbc;
@@ -79,7 +79,8 @@ public class ConversationQueries {
 
 		List<Item> items = new ArrayList<>();
 		jdbc.sql("""
-				SELECT t.id, t.description, t.created_at, k.full_name FROM ticket t JOIN contact k ON k.id = t.requester_id
+				SELECT t.id, t.description, t.created_at, k.full_name, t.channel = 'EMAIL'
+				FROM ticket t JOIN contact k ON k.id = t.requester_id
 				WHERE t.id IN (:ids)
 				""")
 			.param("ids", family.keySet())
@@ -87,14 +88,15 @@ public class ConversationQueries {
 				UUID id = rs.getObject(1, UUID.class);
 				return items.add(new Item("opening-" + id, 0, "OPENING", "PUBLIC", "CUSTOMER", rs.getString(4),
 						rs.getString(2), rs.getTimestamp(3).toInstant(), openingFiles.getOrDefault(id, List.of()), null,
-						from(id, ticketId, family)));
+						from(id, ticketId, family), rs.getBoolean(5)));
 			})
 			.list();
 
 
 		jdbc.sql("""
 				SELECT m.id, m.seq, m.ticket_id, m.visibility, m.author_kind, m.body, m.created_at,
-				       coalesce(u.full_name, k.full_name) AS author, e.status, e.to_address, e.attempts, e.last_error, e.sent_at
+				       coalesce(u.full_name, k.full_name) AS author, e.status, e.to_address, e.attempts, e.last_error, e.sent_at,
+				       m.inbound_email_id IS NOT NULL AND m.author_kind = 'CUSTOMER' AS via_email
 				FROM ticket_message m
 				LEFT JOIN app_user u ON u.id = m.author_user_id
 				LEFT JOIN contact k ON k.id = m.author_contact_id
@@ -113,7 +115,7 @@ public class ConversationQueries {
 				return items.add(new Item(id.toString(), rs.getLong("seq"), "MESSAGE", rs.getString("visibility"),
 						rs.getString("author_kind"), rs.getString("author"), rs.getString("body"),
 						rs.getTimestamp("created_at").toInstant(), files.getOrDefault(id, List.of()), delivery,
-						from(rs.getObject("ticket_id", UUID.class), ticketId, family)));
+						from(rs.getObject("ticket_id", UUID.class), ticketId, family), rs.getBoolean("via_email")));
 			})
 			.list();
 		items.sort(Comparator.comparing(Item::at).thenComparing(Item::seq));

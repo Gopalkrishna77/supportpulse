@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  MailOpen,
   Menu,
   MessageSquareText,
   ScrollText,
@@ -26,6 +27,7 @@ import { formatDateTime, roleLabel } from '../../lib/labels.js'
 import { Brand } from '../auth/AuthLayout.jsx'
 import { can, useApplySignIn, useMe, useSignOut } from '../auth/session.js'
 import { useSwitchView } from '../demo/switch.js'
+import { AvailabilityToggle } from './AvailabilityToggle.jsx'
 import { NotificationBell } from '../notifications/NotificationsPage.jsx'
 
 /** Everything behind sign-in. Sends visitors who aren't signed in to the sign-in page. */
@@ -71,6 +73,7 @@ function navigationFor(me) {
         { to: '/settings/service-levels', label: 'Service levels', icon: Timer },
         { to: '/settings/escalation-rules', label: 'Escalation rules', icon: Siren },
         { to: '/settings/saved-replies', label: 'Saved replies', icon: MessageSquareText },
+        can(me, 'MANAGE_SETTINGS') && { to: '/settings/incoming-email', label: 'Incoming email', icon: MailOpen },
         can(me, 'MANAGE_SETTINGS') && { to: '/settings/emails', label: 'Sent emails', icon: Mail },
         can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
       ].filter(Boolean),
@@ -194,6 +197,7 @@ function Sidebar({ me, onNavigate }) {
       <div className="shrink-0 border-t border-line px-2 pt-4">
         <p className="truncate text-sm font-medium">{me.user.fullName}</p>
         <p className="truncate text-sm text-ink-soft">{me.user.email}</p>
+        {can(me, 'WORK_TICKETS') && <AvailabilityToggle />}
         <Button
           variant="ghost"
           className="mt-3 -ml-3 w-[calc(100%+1.5rem)] justify-start"

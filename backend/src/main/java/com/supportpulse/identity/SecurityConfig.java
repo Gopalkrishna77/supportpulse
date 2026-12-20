@@ -47,9 +47,12 @@ class SecurityConfig implements WebMvcConfigurer {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository) {
 		http.securityContext(c -> c.securityContextRepository(contextRepository))
 			// Double-submit cookie: the web app copies the XSRF-TOKEN cookie into the X-XSRF-TOKEN header.
-			.csrf(c -> c.spa())
+			// The inbound email webhook has no session; its HMAC signature is checked instead.
+			.csrf(c -> c.spa().ignoringRequestMatchers("/api/v1/inbound/email/**"))
 			.addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
 			.authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.GET, "/health", "/api/v1/status", "/api/v1/dev/mailbox")
+				.permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/v1/inbound/email/*")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, PUBLIC_POSTS)
 				.permitAll()

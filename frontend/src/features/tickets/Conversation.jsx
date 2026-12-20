@@ -63,8 +63,14 @@ function Message({ m, filesAt, forCustomer }) {
     return (
       <li className="rounded-lg border border-dashed border-line px-4 py-2 text-sm text-ink-soft">
         <span className="font-medium text-ink">SupportPulse</span> · {formatDateTime(m.at)}{' '}
+        {m.visibility === 'INTERNAL' && (
+          <Badge>
+            <Lock aria-hidden="true" className="mr-1 size-3" />
+            Internal
+          </Badge>
+        )}{' '}
         {m.fromTicket && <FromTicket from={m.fromTicket} />}
-        <p className="mt-1">{m.body}</p>
+        <p className="mt-1 break-words whitespace-pre-wrap">{m.body}</p>
       </li>
     )
   }
@@ -77,6 +83,7 @@ function Message({ m, filesAt, forCustomer }) {
         <strong className="font-medium">{forCustomer && m.authorKind === 'CUSTOMER' ? 'You' : m.authorName}</strong>{' '}
         <span className="text-ink-soft">
           {internal ? 'added an internal note' : agent ? 'replied' : m.kind === 'OPENING' ? 'wrote' : 'replied'}
+          {m.viaEmail && ' by email'}
         </span>{' '}
         {internal && (
           <Badge>

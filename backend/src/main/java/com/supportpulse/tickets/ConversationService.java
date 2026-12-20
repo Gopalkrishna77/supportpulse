@@ -51,9 +51,11 @@ public class ConversationService {
 	private final AuditLog audit;
 	private final SlaService sla;
 	private final NotificationService notifications;
+	private final EmailThreading threading;
 
 	ConversationService(JdbcClient jdbc, TicketService tickets, MailOutbox mail, AuditLog audit, SlaService sla,
-			NotificationService notifications) {
+			NotificationService notifications, EmailThreading threading) {
+		this.threading = threading;
 		this.jdbc = jdbc;
 		this.tickets = tickets;
 		this.mail = mail;
@@ -104,7 +106,8 @@ public class ConversationService {
 			emailId = mail.enqueue(member.organizationId(), "TICKET_REPLY", (String) ticket.get("requester_email"),
 					"[" + ticket.get("number") + "] " + ticket.get("subject"),
 					CustomerEmails.reply((String) ticket.get("requester_name"), member.fullName(),
-							(String) ticket.get("organization_name"), (String) ticket.get("number"), text, checked.size()));
+							(String) ticket.get("organization_name"), (String) ticket.get("number"), text, checked.size()),
+					threading.forTicket(ticketId, false));
 		}
 		UUID messageId = insertMessage(member.organizationId(), ticketId, internal ? "INTERNAL" : "PUBLIC", "AGENT",
 				member.userId(), null, text, emailId, now);
@@ -143,6 +146,13 @@ public class ConversationService {
 	@Transactional
 	public UUID addCustomerMessage(UUID organizationId, UUID ticketId, UUID contactId, String body, List<Upload> files,
 			Instant now) {
+		return addCustomerMessage(organizationId, ticketId, contactId, body, files, null, now);
+	}
+
+	/** As above, for a message that arrived by email: {@code inboundEmailId} records which one. */
+	@Transactional
+	public UUID addCustomerMessage(UUID organizationId, UUID ticketId, UUID contactId, String body, List<Upload> files,
+			UUID inboundEmailId, Instant now) {
 		Map<String, Object> t = jdbc.sql("""
 				SELECT status FROM ticket WHERE id = :id AND organization_id = :org FOR UPDATE
 				""").param("id", ticketId).param("org", organizationId).query().listOfRows().stream().findFirst()
@@ -152,7 +162,8 @@ public class ConversationService {
 			throw ApiException.conflict("closed", "This ticket is closed.");
 		}
 		List<Checked> checked = check(files);
-		UUID id = insertMessage(organizationId, ticketId, "PUBLIC", "CUSTOMER", null, contactId, body.strip(), null, now);
+		UUID id = insertMessage(organizationId, ticketId, "PUBLIC", "CUSTOMER", null, contactId, body.strip(), null,
+				inboundEmailId, now);
 		saveFiles(organizationId, ticketId, id, checked, now);
 		if (status == Status.PENDING || status == Status.RESOLVED) {
 			jdbc.sql("""
@@ -208,7 +219,8 @@ public class ConversationService {
 		UUID emailId = mail.enqueue(member.organizationId(), "TICKET_MERGED", (String) facts.get("requester_email"),
 				"[" + source.number() + "] " + facts.get("subject"),
 				CustomerEmails.merged((String) facts.get("requester_name"), (String) facts.get("organization_name"),
-						source.number(), target.number()));
+						source.number(), target.number()),
+				threading.forTicket(sourceId, false));
 		insertMessage(member.organizationId(), sourceId, "PUBLIC", "SYSTEM", null, null, note, emailId, now);
 
 		Map<String, Object> set = new LinkedHashMap<>();
@@ -324,6 +336,53 @@ public class ConversationService {
 		return out;
 	}
 
+	/**
+	 * Records an internal note by SupportPulse, for example an automatic reply received by
+	 * email. It changes nothing else: no status, no timer, no notification.
+	 */
+	@Transactional
+	public UUID addSystemNote(UUID organizationId, UUID ticketId, String body, UUID inboundEmailId, Instant now) {
+		UUID id = insertMessage(organizationId, ticketId, "INTERNAL", "SYSTEM", null, null, body, null, inboundEmailId,
+				now);
+		jdbc.sql("UPDATE ticket SET updated_at = :now WHERE id = :id").param("now", Timestamp.from(now)).param("id", ticketId)
+			.update();
+		return id;
+	}
+
+	/** Email attachments split into those we keep and why the others were left out. */
+	public record SortedFiles(List<Upload> kept, List<String> leftOut) {
+	}
+
+	/**
+	 * Email can't be sent back like a form, so files we don't accept are left out one by one,
+	 * with the reason, instead of refusing the whole email.
+	 */
+	public SortedFiles sortFiles(List<Upload> files) {
+		List<Upload> kept = new ArrayList<>();
+		List<String> leftOut = new ArrayList<>();
+		long total = 0;
+		for (Upload f : files) {
+			String name = AttachmentTypes.cleanName(f.fileName());
+			if (kept.size() >= AttachmentTypes.MAX_FILES) {
+				leftOut.add(name + ": only " + AttachmentTypes.MAX_FILES + " files are kept per email");
+				continue;
+			}
+			if (total + f.bytes().length > AttachmentTypes.MAX_MESSAGE_BYTES) {
+				leftOut.add(name + ": the email's files would add up to more than 20 MB");
+				continue;
+			}
+			try {
+				check(List.of(f));
+				kept.add(f);
+				total += f.bytes().length;
+			}
+			catch (ApiException ex) {
+				leftOut.add(name + ": " + ex.getMessage());
+			}
+		}
+		return new SortedFiles(kept, leftOut);
+	}
+
 	/** Files sent with a new request: they belong to its opening description. */
 	public void saveOpeningFiles(UUID organizationId, UUID ticketId, List<Upload> files, Instant now) {
 		saveFiles(organizationId, ticketId, null, check(files), now);
@@ -357,12 +416,18 @@ public class ConversationService {
 
 	private UUID insertMessage(UUID organizationId, UUID ticketId, String visibility, String authorKind, UUID userId,
 			UUID contactId, String body, UUID emailId, Instant now) {
+		return insertMessage(organizationId, ticketId, visibility, authorKind, userId, contactId, body, emailId, null, now);
+	}
+
+	private UUID insertMessage(UUID organizationId, UUID ticketId, String visibility, String authorKind, UUID userId,
+			UUID contactId, String body, UUID emailId, UUID inboundEmailId, Instant now) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""
 				INSERT INTO ticket_message (id, organization_id, ticket_id, visibility, author_kind, author_user_id,
-				                            author_contact_id, body, email_message_id, created_at)
-				VALUES (:id, :org, :ticket, :visibility, :kind, :user, :contact, :body, :email, :now)
+				                            author_contact_id, body, email_message_id, inbound_email_id, created_at)
+				VALUES (:id, :org, :ticket, :visibility, :kind, :user, :contact, :body, :email, :inbound, :now)
 				""")
+			.param("inbound", inboundEmailId)
 			.param("id", id)
 			.param("org", organizationId)
 			.param("ticket", ticketId)

@@ -52,7 +52,7 @@ export function describeAuditEvent({ action, details = {} }) {
     case 'ticket.created':
       return `created ticket ${details.number}: ${details.subject}`
     case 'ticket.assigned':
-      return `assigned ${details.number} to ${details.to}${details.from ? ` (was ${details.from})` : ''}`
+      return `assigned ${details.number} to ${details.to}${details.from ? ` (was ${details.from})` : ''}${details.rule ? ` by ${details.rule}` : ''}`
     case 'ticket.unassigned':
       return `unassigned ${details.number} from ${details.from}`
     case 'ticket.escalated':
@@ -111,6 +111,16 @@ export function describeAuditEvent({ action, details = {} }) {
       return `restored the category ${details.name}`
     case 'tag.deleted':
       return `deleted the tag ${details.name}`
+    case 'email.ticket_created':
+      return `opened ${details.number} from an email${details.followUpOf ? `, following ${details.followUpOf}` : ''}`
+    case 'inbound.settings_updated':
+      return `sent new email tickets to ${details.team}`
+    case 'inbound.secret_changed':
+      return 'replaced the incoming email secret'
+    case 'member.availability_changed':
+      return details.away ? `marked ${details.member} as away` : `marked ${details.member} as available`
+    case 'team.assignment_changed':
+      return `set ${details.team}’s new tickets to ${{ MANUAL: 'wait unassigned', ROUND_ROBIN: 'round robin', FEWEST_OPEN: 'fewest open tickets' }[details.to] ?? details.to}`
     case 'sla.policy_updated':
       return details.changed && details.changed !== 'none'
         ? `changed the SLA targets for ${details.changed} priority (warning at ${details.warnPercent}%)`

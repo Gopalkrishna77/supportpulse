@@ -72,9 +72,11 @@ public class TicketService {
 	private final CustomerService customers;
 	private final SlaService sla;
 	private final NotificationService notifications;
+	private final AutoAssignment autoAssignment;
 
 	TicketService(JdbcClient jdbc, AuditLog audit, CustomerService customers, SlaService sla,
-			NotificationService notifications) {
+			NotificationService notifications, AutoAssignment autoAssignment) {
+		this.autoAssignment = autoAssignment;
 		this.jdbc = jdbc;
 		this.audit = audit;
 		this.customers = customers;
@@ -176,6 +178,9 @@ public class TicketService {
 			notifications.notify(member.organizationId(), List.of(body.assigneeId()), member.userId(), Kind.ASSIGNED, id,
 					"Assigned to you: " + number, body.subject().strip(), now);
 		}
+		else {
+			autoAssignment.assign(id, now);
+		}
 		return id;
 	}
 
@@ -187,12 +192,7 @@ public class TicketService {
 	@Transactional
 	public UUID createForCustomer(UUID organizationId, UUID contactId, UUID userId, String subject, String description,
 			UUID categoryId, String key, Instant now) {
-		UUID existing = jdbc.sql("SELECT id FROM ticket WHERE organization_id = :org AND idempotency_key = :key")
-			.param("org", organizationId)
-			.param("key", key)
-			.query(UUID.class)
-			.optional()
-			.orElse(null);
+		UUID existing = byKey(organizationId, key);
 		if (existing != null) {
 			return existing;
 		}
@@ -206,6 +206,36 @@ public class TicketService {
 						"Choose a topic from the list."));
 			team = (UUID) category.get("team");
 		}
+		return insertFromCustomer(organizationId, contactId, userId, subject, description, categoryId, team, "PORTAL",
+				null, key, now);
+	}
+
+	/**
+	 * A ticket from an email: from the contact who sent it, to the organisation's team for new
+	 * email ({@code teamId}, may be empty). {@code followUpOf} is the closed ticket it answers, if any.
+	 */
+	@Transactional
+	public UUID createFromEmail(UUID organizationId, UUID contactId, String subject, String description, UUID teamId,
+			UUID followUpOf, String key, Instant now) {
+		UUID existing = byKey(organizationId, key);
+		if (existing != null) {
+			return existing;
+		}
+		return insertFromCustomer(organizationId, contactId, null, subject, description, null, teamId, "EMAIL",
+				followUpOf, key, now);
+	}
+
+	private UUID byKey(UUID organizationId, String key) {
+		return jdbc.sql("SELECT id FROM ticket WHERE organization_id = :org AND idempotency_key = :key")
+			.param("org", organizationId)
+			.param("key", key)
+			.query(UUID.class)
+			.optional()
+			.orElse(null);
+	}
+
+	private UUID insertFromCustomer(UUID organizationId, UUID contactId, UUID userId, String subject, String description,
+			UUID categoryId, UUID team, String channel, UUID followUpOf, String key, Instant now) {
 		UUID company = jdbc.sql("SELECT company_id FROM contact WHERE id = :id").param("id", contactId)
 			.query(UUID.class).optional().orElse(null);
 		String prefix = jdbc.sql("SELECT ticket_prefix FROM organization WHERE id = :org")
@@ -221,15 +251,16 @@ public class TicketService {
 		jdbc.sql("""
 				INSERT INTO ticket (id, organization_id, number, subject, description, status, priority, channel,
 				                    requester_id, company_id, category_id, team_id, idempotency_key, created_by, created_at,
-				                    updated_at)
-				VALUES (:id, :org, :number, :subject, :description, 'NEW', 'NORMAL', 'PORTAL', :requester, :company,
-				        :category, :team, :key, :user, :now, :now)
+				                    updated_at, follow_up_of_id)
+				VALUES (:id, :org, :number, :subject, :description, 'NEW', 'NORMAL', :channel, :requester, :company,
+				        :category, :team, :key, :user, :now, :now, :followUp)
 				""")
 			.param("id", id)
 			.param("org", organizationId)
 			.param("number", prefix + sequence)
 			.param("subject", subject.strip())
 			.param("description", description.strip())
+			.param("channel", channel)
 			.param("requester", contactId)
 			.param("company", company)
 			.param("category", categoryId)
@@ -237,13 +268,15 @@ public class TicketService {
 			.param("key", key)
 			.param("user", userId)
 			.param("now", Timestamp.from(now))
+			.param("followUp", followUpOf)
 			.update();
 		jdbc.sql("""
 				INSERT INTO ticket_event (organization_id, ticket_id, actor_id, kind, from_value, to_value, created_at)
-				VALUES (:org, :ticket, :actor, 'CREATED', NULL, 'PORTAL', :now)
-				""").param("org", organizationId).param("ticket", id).param("actor", userId)
+				VALUES (:org, :ticket, :actor, 'CREATED', NULL, :channel, :now)
+				""").param("org", organizationId).param("ticket", id).param("actor", userId).param("channel", channel)
 			.param("now", Timestamp.from(now)).update();
 		sla.start(organizationId, id, "NORMAL", now);
+		autoAssignment.assign(id, now);
 		return id;
 	}
 
@@ -324,6 +357,9 @@ public class TicketService {
 		}
 		if (!set.isEmpty()) {
 			save(id, set, now);
+		}
+		if (set.containsKey("team_id") && t.assigneeId() == null) {
+			autoAssignment.assign(id, now);
 		}
 	}
 

@@ -75,13 +75,14 @@ class TicketController {
 			Instant createdAt, Instant updatedAt, Instant resolvedAt, Instant closedAt, int version, List<Event> events,
 			List<OtherTicket> otherTickets, List<String> nextStatuses, boolean canWork, boolean canAssign,
 			boolean canTake, boolean canHandBack, Instant firstRespondedAt, Ref mergedInto, List<Ref> mergedFrom,
-			List<ConversationQueries.Item> conversation, long lastSeq, Satisfaction satisfaction) {
+			List<ConversationQueries.Item> conversation, long lastSeq, Satisfaction satisfaction, Ref followUpOf,
+			List<Ref> followUps, boolean assigneeAway) {
 	}
 
 	record Satisfaction(String score, String comment, Instant at) {
 	}
 
-	record Queues(long mine, long unassigned, long myTeams, long open, long atRisk) {
+	record Queues(long mine, long unassigned, long myTeams, long open, long atRisk, long away) {
 	}
 
 	private static final Map<String, String> SORTS = Map.of(
@@ -105,7 +106,7 @@ class TicketController {
 	/**
 	 * A queue, optionally narrowed. Queues: MINE (assigned to me, still open), UNASSIGNED (open,
 	 * nobody assigned, in my teams or no team), MY_TEAMS (open, in my teams), OPEN, DONE (resolved
-	 * or closed), AT_RISK (open, with a running timer that has warned or breached) and ALL. Each
+	 * or closed), AWAY (open, assigned to someone marked away), AT_RISK (open, with a running timer that has warned or breached) and ALL. Each
 	 * row's {@code sla} is BREACHED or WARNING, as the background check last recorded, or empty.
 	 */
 	@GetMapping("/api/v1/tickets")
@@ -188,7 +189,7 @@ class TicketController {
 	Queues queues(CurrentMember member) {
 		member.requireStaff();
 		return new Queues(count(member, "MINE"), count(member, "UNASSIGNED"), count(member, "MY_TEAMS"),
-				count(member, "OPEN"), count(member, "AT_RISK"));
+				count(member, "OPEN"), count(member, "AT_RISK"), count(member, "AWAY"));
 	}
 
 	@GetMapping("/api/v1/tickets/{id}")
@@ -198,9 +199,12 @@ class TicketController {
 		Map<String, Object> t = jdbc.sql("""
 				SELECT t.*, k.full_name AS requester_name, k.email AS requester_email, c.name AS company_name,
 				       tm.name AS team_name, u.full_name AS assignee_name, cat.name AS category_name,
-				       mt.number AS merged_into_number
+				       mt.number AS merged_into_number, ft.number AS follow_up_of_number,
+				       (SELECT m.away_since IS NOT NULL FROM membership m
+				        WHERE m.organization_id = t.organization_id AND m.user_id = t.assignee_id) AS assignee_away
 				FROM ticket t JOIN contact k ON k.id = t.requester_id
 				LEFT JOIN ticket mt ON mt.id = t.merged_into_id
+				LEFT JOIN ticket ft ON ft.id = t.follow_up_of_id
 				LEFT JOIN customer_company c ON c.id = t.company_id
 				LEFT JOIN team tm ON tm.id = t.team_id
 				LEFT JOIN app_user u ON u.id = t.assignee_id
@@ -260,7 +264,13 @@ class TicketController {
 					.param("id", id)
 					.query((rs, n) -> new Satisfaction(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()))
 					.optional()
-					.orElse(null));
+					.orElse(null),
+				ref(t, "follow_up_of_id", "follow_up_of_number"),
+				jdbc.sql("SELECT id, number FROM ticket WHERE follow_up_of_id = :id ORDER BY created_at")
+					.param("id", id)
+					.query((rs, n) -> new Ref(rs.getObject(1, UUID.class), rs.getString(2)))
+					.list(),
+				Boolean.TRUE.equals(t.get("assignee_away")));
 	}
 
 	// ---- Changing ----
@@ -298,6 +308,10 @@ class TicketController {
 					+ ") OR NOT EXISTS (" + myTeams + "))\n";
 			case "MY_TEAMS" -> open + " AND t.team_id IN (" + myTeams + ")\n";
 			case "OPEN" -> open + "\n";
+			case "AWAY" -> open + """
+					 AND EXISTS (SELECT 1 FROM membership m WHERE m.organization_id = t.organization_id
+					   AND m.user_id = t.assignee_id AND m.away_since IS NOT NULL)
+					""";
 			case "AT_RISK" -> open + """
 					 AND EXISTS (SELECT 1 FROM sla_timer s WHERE s.ticket_id = t.id AND s.stopped_at IS NULL
 					   AND s.warned_at IS NOT NULL)

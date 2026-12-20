@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 5 (SLA) done
-- **Next action:** milestone 6, email and assignment (threading, inbound webhook, simulated inbox, assignment rules)
+- **Stage:** milestone 6 (email and assignment) done
+- **Next action:** milestone 7, knowledge base and classification
 
 ## Milestones
 
@@ -73,6 +73,11 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-20 | Escalation rules can tell team leads, raise the priority (keeping the targets), mark escalated or move to a team (the assignee stays only if they're in it). Changes are ticket events by SupportPulse and audited |
 | 2026-12-20 | Team leads manage the SLA policy, calendars and rules for the whole organisation, as they already do categories; limiting them to their own teams is left for later |
 | 2026-12-20 | Staff notifications: in the app by default, email by default for assignments, breaches and escalations; each person can change both per kind |
+| 2026-12-20 | Email and assignment rules are written up in [EMAIL.md](EMAIL.md). Only a ticket's requester can join it by email; anyone else using its number starts a new ticket |
+| 2026-12-20 | The simulated inbox signs its emails and uses the same checks as the webhook. Adapters for particular email providers are not included |
+| 2026-12-20 | The inbound signing secret is stored readable, because checking a signature needs it; only admins can see or replace it |
+| 2026-12-20 | SupportPulse may write internal notes (automatic replies, files left out). Customer messages must still be public, enforced by the database |
+| 2026-12-20 | Teams leave tickets unassigned, take turns or pick the fewest open. Availability is a simple switch; going away never moves existing tickets |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -89,3 +94,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-20 | Milestone 3: public replies emailed to the customer and internal notes that never are; attachments checked by content with access-checked downloads; saved replies (shared and personal) with placeholders; merging duplicates with the customer told; first-response time; delivery status of each reply; demo conversations and saved replies | 81 back-end, 27 front-end and 7 browser tests passed locally, including accessibility in light and dark mode; screens checked by eye | Customers can't reply yet: the portal comes in milestone 4 |
 | 2026-12-20 | Milestone 4: customer portal (my requests, new request with files and topic, conversation without internal notes, replies that reopen waiting requests, ratings); invitations and removal from the contact page; customers kept off the team page and every staff endpoint; ratings shown to staff; demo customer and view switch | 85 back-end, 29 front-end and 8 browser tests passed locally, including accessibility on the portal pages in light and dark mode; screens checked on desktop and phone | Staff aren't notified of customer replies yet (milestone 5) |
 | 2026-12-20 | Milestone 5: business calendars (hours, time zone, holidays) per team; targets per priority; first-response and resolution timers with pauses, reopening and a written breakdown on each ticket; warnings, breaches and the SLA at risk queue; escalation rules; staff notifications with a bell and per-person settings; demo calendars for London and Toronto, targets and three rules | 98 back-end, 38 front-end and 9 browser tests passed locally, including hand-calculated business-time cases (weekends, holidays, time zones, clock changes, pauses) and accessibility on the new pages in light and dark mode; screens checked by eye | A demo made at a weekend shows few at-risk tickets, because recent history fell outside business hours |
+| 2026-12-20 | Milestone 6: signed inbound email webhook with duplicate guard, threading, follow-ups, automatic-reply handling and rate limits; threading headers and acknowledgements on outgoing email; simulated inbox and log of received email; agent availability; assignment rules per team; Assignee away queue; sample emails in the demo | 114 back-end, 42 front-end and 10 browser tests passed locally, including the same email delivered four times at once, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | No adapter for a real email provider yet |

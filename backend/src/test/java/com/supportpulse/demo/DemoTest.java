@@ -60,7 +60,7 @@ class DemoTest extends IntegrationTest {
 		getAs(visitor, "/api/v1/teams").andExpect(jsonPath("$.teams.length()").value(2));
 		getAs(visitor, "/api/v1/categories").andExpect(jsonPath("$.categories.length()").value(8));
 		getAs(visitor, "/api/v1/companies").andExpect(jsonPath("$.totalItems").value(10));
-		getAs(visitor, "/api/v1/tickets?queue=ALL").andExpect(jsonPath("$.totalItems").value(29));
+		getAs(visitor, "/api/v1/tickets?queue=ALL").andExpect(jsonPath("$.totalItems").value(31));
 		getAs(visitor, "/api/v1/tickets/queues").andExpect(jsonPath("$.mine").value(2))
 			.andExpect(jsonPath("$.unassigned").value(org.hamcrest.Matchers.greaterThan(0)));
 		// Every ticket's history runs forwards in time and ends before now.

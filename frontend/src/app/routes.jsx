@@ -16,6 +16,7 @@ import { CustomersPage } from '../features/customers/CustomersPage.jsx'
 import { CategoriesPage } from '../features/setup/CategoriesPage.jsx'
 import { EscalationRulesPage } from '../features/setup/EscalationRulesPage.jsx'
 import { ServiceLevelsPage } from '../features/setup/ServiceLevelsPage.jsx'
+import { IncomingEmailPage } from '../features/inbound/IncomingEmailPage.jsx'
 import { NotificationsPage } from '../features/notifications/NotificationsPage.jsx'
 import { SavedRepliesPage } from '../features/setup/SavedRepliesPage.jsx'
 import { SupportTeamsPage } from '../features/setup/SupportTeamsPage.jsx'
@@ -74,6 +75,7 @@ const pages = [
       { path: 'settings/organization', element: <OrganizationPage /> },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/audit', element: <AuditPage /> },
+      { path: 'settings/incoming-email', element: <IncomingEmailPage /> },
       { path: 'settings/emails', element: <EmailsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

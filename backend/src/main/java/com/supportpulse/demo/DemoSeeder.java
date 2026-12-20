@@ -15,6 +15,7 @@ import com.supportpulse.identity.CurrentMember;
 import com.supportpulse.identity.DemoAccounts;
 import com.supportpulse.identity.OrganizationProfile;
 import com.supportpulse.identity.Role;
+import com.supportpulse.inbound.DemoInbound;
 import com.supportpulse.sla.DemoSla;
 import com.supportpulse.teams.DemoTeams;
 import com.supportpulse.tickets.DemoTickets;
@@ -180,8 +181,11 @@ class DemoSeeder {
 	private final DemoTeams teams;
 	private final DemoTickets tickets;
 	private final DemoSla sla;
+	private final DemoInbound inbound;
 
-	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets, DemoSla sla) {
+	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets, DemoSla sla,
+			DemoInbound inbound) {
+		this.inbound = inbound;
 		this.accounts = accounts;
 		this.customers = customers;
 		this.teams = teams;
@@ -257,11 +261,13 @@ class DemoSeeder {
 
 		// ---- Three weeks of tickets, each step at its own time ----
 		Instant now = Instant.now();
+		Map<String, UUID> bySubject = new HashMap<>();
 		for (T t : TICKETS) {
 			CurrentMember lead = leads.get(t.category());
 			Instant at = now.minusSeconds((long) (t.hoursAgo() * 3600));
 			UUID ticket = tickets.ticket(lead, at, t.subject(), t.description(), contacts.get(t.requester()),
 					categories.get(t.category()), t.priority(), null, t.tags());
+			bySubject.put(t.subject(), ticket);
 			if (t.assignee() == null) {
 				if (!t.end().equals("NEW") && !t.end().equals("OPEN")) {
 					// Answered by the lead without assigning it to anyone.
@@ -278,6 +284,27 @@ class DemoSeeder {
 						rating[1]);
 			}
 		}
+		// ---- Email and assignment: new tickets from here on are given out automatically ----
+		inbound.setUp(org, care);
+		teams.assignment(admin, care, "FEWEST_OPEN");
+		teams.assignment(admin, tech, "ROUND_ROBIN");
+		teams.away(admin, id(people, "Lucas Moreau"));
+		inbound.email(org, "Ben Carter", "ben@lakesideyoga.example", "Re: [{number}] Dark mode for the app",
+				"Hi again,\n\nAny news on a dark mode? Two more instructors asked me this week.\n\nBen\n\n"
+						+ "On Tue, Sofia wrote:\n> We've passed it to the product team.",
+				bySubject.get("Dark mode for the app"), false, now.minusSeconds(2 * 3600));
+		inbound.email(org, "Noah Fischer", "noah@brightsmiles.example", "Importing patients from a spreadsheet",
+				"Hello,\n\nWe're moving to Cloudharbor next month. Can we import our 900 patients from a spreadsheet, "
+						+ "or do they have to be added one by one?\n\nThanks,\nNoah Fischer\nBright Smiles Orthodontics",
+				null, false, now.minusSeconds(45 * 60));
+		inbound.email(org, "Kayla Brooks", "kayla@sunsetpilates.example", "Re: Class list",
+				"Here's the screenshot you asked for: the reformer class still says 12 places after I change it to 8 and "
+						+ "press Save. It happened at 9:40 this morning.\n\nKayla",
+				bySubject.get("Class list shows wrong capacity"), false, now.minusSeconds(30 * 60));
+		inbound.email(org, "Henry Walsh", "henry@kensingtonphysio.example", "Automatic reply: [{number}] Export notes to PDF",
+				"I'm out of the clinic until Monday with limited access to email. For urgent matters call reception.",
+				bySubject.get("Export notes to PDF"), true, now.minusSeconds(10 * 60));
+
 		// Records the warnings and breaches the history above has reached, as the minute job would.
 		sla.check(org, now);
 		return admin;

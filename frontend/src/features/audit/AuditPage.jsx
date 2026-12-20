@@ -32,7 +32,7 @@ export function AuditPage() {
                 {events.data.items.map((e) => (
                   <li key={e.id} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:gap-4">
                     <p>
-                      <strong className="font-medium">{e.actorName ?? 'Someone'}</strong> {describeAuditEvent(e)}
+                      <strong className="font-medium">{e.actorName ?? 'SupportPulse'}</strong> {describeAuditEvent(e)}
                     </p>
                     <time dateTime={e.occurredAt} className="text-sm text-ink-soft sm:text-right">
                       {formatDateTime(e.occurredAt)}

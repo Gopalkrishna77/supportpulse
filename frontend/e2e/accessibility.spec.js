@@ -10,6 +10,9 @@ const PAGES = [
   '/settings/service-levels',
   '/settings/escalation-rules',
   '/notifications',
+  '/settings/teams',
+  '/settings/incoming-email',
+  '/tickets?queue=AWAY',
   '/tickets?queue=AT_RISK',
 ]
 

@@ -6,7 +6,15 @@ import { api } from '../../lib/api.js'
 import { formatDateTime } from '../../lib/labels.js'
 import { useMe } from '../auth/session.js'
 
-const KINDS = { invitation: 'Invitation', password_reset: 'Password reset' }
+const KINDS = {
+  invitation: 'Invitation',
+  portal_invitation: 'Portal invitation',
+  password_reset: 'Password reset',
+  TICKET_RECEIVED: 'Request received',
+  TICKET_REPLY: 'Reply',
+  TICKET_MERGED: 'Requests merged',
+  NOTIFICATION: 'Notification',
+}
 
 const STATUSES = {
   SENT: { label: 'Sent', tone: 'good' },
@@ -62,6 +70,12 @@ export function EmailsPage() {
                     <p className="mt-3 rounded-lg border border-line bg-ground px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap">
                       {m.body}
                     </p>
+                    {m.inReplyTo && (
+                      <p className="mt-2 text-sm break-all text-ink-soft">
+                        Answers <span className="font-mono">{m.inReplyTo}</span>, so it joins the same conversation
+                        {m.replyTo ? `. Replies go to ${m.replyTo}.` : '.'}
+                      </p>
+                    )}
                     {m.lastError && <p className="mt-2 text-sm text-bad">Last error: {m.lastError}</p>}
                   </details>
                 </li>

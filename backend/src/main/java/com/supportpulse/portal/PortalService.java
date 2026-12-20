@@ -20,6 +20,7 @@ import com.supportpulse.shared.ApiException;
 import com.supportpulse.shared.RateLimiter;
 import com.supportpulse.shared.Text;
 import com.supportpulse.tickets.ConversationService;
+import com.supportpulse.tickets.EmailThreading;
 import com.supportpulse.tickets.ConversationService.Upload;
 import com.supportpulse.tickets.TicketService;
 
@@ -43,9 +44,11 @@ class PortalService {
 	private final ConversationService conversation;
 	private final MailOutbox mail;
 	private final AuditLog audit;
+	private final EmailThreading threading;
 
 	PortalService(JdbcClient jdbc, TicketService tickets, ConversationService conversation, MailOutbox mail,
-			AuditLog audit) {
+			AuditLog audit, EmailThreading threading) {
+		this.threading = threading;
 		this.jdbc = jdbc;
 		this.tickets = tickets;
 		this.conversation = conversation;
@@ -142,7 +145,8 @@ class PortalService {
 		mail.enqueue(member.organizationId(), "TICKET_RECEIVED", me.email(), "[" + number + "] " + cleanSubject,
 				"Hi " + me.name().split(" ")[0] + ",\n\nWe've received your request and will reply as soon as we can. "
 						+ "Its number is " + number + ".\n\nYou can follow it, and add to it, in the support portal.\n\n"
-						+ member.organizationName() + " support");
+						+ member.organizationName() + " support",
+				threading.forTicket(id, true));
 		audit.record(member.organizationId(), member.userId(), "portal.ticket_created", "ticket", id,
 				Map.of("number", number));
 		return id;

@@ -83,6 +83,24 @@ function Detail({ t }) {
           <Alert className="mb-6">This ticket is closed. If the customer writes again, a new ticket starts.</Alert>
         )
       )}
+      {t.followUpOf && (
+        <Alert className="mb-6">
+          Follows <Link to={`/tickets/${t.followUpOf.id}`}>{t.followUpOf.name}</Link>, which was closed when the
+          customer wrote again.
+        </Alert>
+      )}
+      {t.followUps?.length > 0 && (
+        <Alert className="mb-6">
+          The customer wrote again after this was closed:{' '}
+          {t.followUps.map((f, i) => (
+            <span key={f.id}>
+              {i > 0 && ', '}
+              <Link to={`/tickets/${f.id}`}>{f.name}</Link>
+            </span>
+          ))}
+          .
+        </Alert>
+      )}
       {t.mergedFrom.length > 0 && (
         <Alert className="mb-6">
           Includes the conversation of{' '}
@@ -136,6 +154,12 @@ function Assignment({ t }) {
     <Card title="Assigned to">
       <p className="text-sm">
         {t.assignee ? <strong className="font-medium">{t.assignee.name}</strong> : 'Nobody yet'}
+        {t.assigneeAway && (
+          <>
+            {' '}
+            <Badge tone="wait">Away</Badge>
+          </>
+        )}
         {t.team && <span className="block text-ink-soft">in {t.team.name}</span>}
       </p>
       {assign.isError && (
@@ -172,7 +196,7 @@ function Assignment({ t }) {
             <option value="">Nobody</option>
             {inTeam.map((s) => (
               <option key={s.userId} value={s.userId}>
-                {s.fullName}
+                {s.fullName} ({s.openTickets ?? 0} open{s.away ? ', away' : ''})
               </option>
             ))}
           </SelectField>

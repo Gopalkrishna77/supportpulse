@@ -17,6 +17,14 @@ public class DemoTeams {
 		this.teams = teams;
 	}
 
+	public void assignment(CurrentMember admin, UUID teamId, String mode) {
+		teams.setAssignment(admin, teamId, mode);
+	}
+
+	public void away(CurrentMember admin, UUID userId) {
+		teams.setAvailability(admin, userId, true);
+	}
+
 	public UUID team(CurrentMember admin, String name, String description, List<UUID> members) {
 		UUID id = teams.create(admin, new SupportTeamController.TeamRequest(name, description));
 		teams.setMembers(admin, id, members);
