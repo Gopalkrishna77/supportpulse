@@ -183,10 +183,12 @@ class DemoSeeder {
 	private final DemoTickets tickets;
 	private final DemoSla sla;
 	private final DemoInbound inbound;
+	private final DemoHistory history;
 	private final DemoKnowledge knowledge;
 
 	DemoSeeder(DemoAccounts accounts, DemoCustomers customers, DemoTeams teams, DemoTickets tickets, DemoSla sla,
-			DemoInbound inbound, DemoKnowledge knowledge) {
+			DemoInbound inbound, DemoKnowledge knowledge, DemoHistory history) {
+		this.history = history;
 		this.knowledge = knowledge;
 		this.inbound = inbound;
 		this.accounts = accounts;
@@ -217,10 +219,11 @@ class DemoSeeder {
 
 		// ---- Service levels: each team's business hours, targets and escalation rules ----
 		UUID org = admin.organizationId();
-		sla.weekdays(org, care, "London office hours", "Europe/London", 8, 18);
-		sla.weekdays(org, tech, "Toronto office hours", "America/Toronto", 9, 17);
-		sla.targets(org, 75, Map.of("URGENT", new int[] { 1, 8 }, "HIGH", new int[] { 4, 24 }, "NORMAL",
-				new int[] { 8, 40 }, "LOW", new int[] { 24, 80 }));
+		UUID london = sla.weekdays(org, care, "London office hours", "Europe/London", 8, 18);
+		UUID toronto = sla.weekdays(org, tech, "Toronto office hours", "America/Toronto", 9, 17);
+		Map<String, int[]> targets = Map.of("URGENT", new int[] { 1, 8 }, "HIGH", new int[] { 4, 24 }, "NORMAL",
+				new int[] { 8, 40 }, "LOW", new int[] { 24, 80 });
+		sla.targets(org, 75, targets);
 		sla.rule(org, "Urgent first reply overdue: tell the team leads", "BREACH", "FIRST_RESPONSE", "URGENT", true, false,
 				false);
 		sla.rule(org, "Resolution overdue: escalate", "BREACH", "RESOLUTION", null, true, false, true);
@@ -264,6 +267,14 @@ class DemoSeeder {
 
 		// ---- Three weeks of tickets, each step at its own time ----
 		Instant now = Instant.now();
+		DemoHistory.Team careTeam = new DemoHistory.Team(care, london, List.of(id(people, "Amelia Hart"),
+				id(people, "Sofia Rossi"), id(people, "Lucas Moreau"), id(people, "Grace Liu")));
+		DemoHistory.Team techTeam = new DemoHistory.Team(tech, toronto,
+				List.of(id(people, "Marcus Webb"), id(people, "Hana Sato"), id(people, "Ethan Clarke")));
+		Map<String, DemoHistory.Team> teamOf = new HashMap<>();
+		leads.forEach((category, lead) -> teamOf.put(category, lead == people.get("Amelia Hart") ? careTeam : techTeam));
+		history.write(new DemoHistory.Setup(org, "CH-", categories, teamOf, history.people(org, contacts.get("rosa")),
+				targets), now);
 		Map<String, UUID> bySubject = new HashMap<>();
 		for (T t : TICKETS) {
 			CurrentMember lead = leads.get(t.category());

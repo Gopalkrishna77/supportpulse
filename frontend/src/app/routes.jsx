@@ -6,6 +6,7 @@ import { RedirectIfSignedIn } from '../features/auth/AuthLayout.jsx'
 import { LoginPage } from '../features/auth/LoginPage.jsx'
 import { ForgotPasswordPage, ResetPasswordPage } from '../features/auth/PasswordResetPages.jsx'
 import { RegisterPage } from '../features/auth/RegisterPage.jsx'
+import { AnalyticsPage } from '../features/analytics/AnalyticsPage.jsx'
 import { DashboardPage } from '../features/dashboard/DashboardPage.jsx'
 import { EmailsPage } from '../features/emails/EmailsPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
@@ -71,6 +72,7 @@ const pages = [
       { path: 'customers/companies/:id', element: <CompanyPage /> },
       { path: 'customers/contacts/new', element: <ContactPage /> },
       { path: 'customers/contacts/:id', element: <ContactPage /> },
+      { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'knowledge', element: <KnowledgePage /> },
       { path: 'knowledge/new', element: <NewArticlePage /> },
       { path: 'knowledge/:id', element: <ArticlePage /> },

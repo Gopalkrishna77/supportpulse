@@ -12,6 +12,7 @@ const PAGES = [
   '/notifications',
   '/settings/teams',
   '/settings/classification',
+  '/analytics?weeks=26',
   '/knowledge',
   '/knowledge/new',
   '/settings/incoming-email',

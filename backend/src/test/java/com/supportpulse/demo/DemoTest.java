@@ -60,13 +60,21 @@ class DemoTest extends IntegrationTest {
 		getAs(visitor, "/api/v1/teams").andExpect(jsonPath("$.teams.length()").value(2));
 		getAs(visitor, "/api/v1/categories").andExpect(jsonPath("$.categories.length()").value(8));
 		getAs(visitor, "/api/v1/companies").andExpect(jsonPath("$.totalItems").value(10));
-		getAs(visitor, "/api/v1/tickets?queue=ALL").andExpect(jsonPath("$.totalItems").value(31));
+		getAs(visitor, "/api/v1/tickets?queue=ALL").andExpect(jsonPath("$.totalItems").value(org.hamcrest.Matchers.greaterThan(250)));
 		getAs(visitor, "/api/v1/tickets/queues").andExpect(jsonPath("$.mine").value(2))
 			.andExpect(jsonPath("$.unassigned").value(org.hamcrest.Matchers.greaterThan(0)));
 		// Every ticket's history runs forwards in time and ends before now.
 		assertThat(jdbc.sql("""
 				SELECT count(*) FROM ticket t WHERE t.organization_id = :org AND (t.updated_at > now()
 				   OR EXISTS (SELECT 1 FROM ticket_event e WHERE e.ticket_id = t.id AND e.created_at < t.created_at))
+				""").param("org", organizationOf(visitor)).query(Integer.class).single()).isZero();
+		// Six months of figures, none of them empty, and no impossible ones.
+		getAs(visitor, "/api/v1/analytics?weeks=26").andExpect(status().isOk())
+			.andExpect(jsonPath("$.totals.created").value(org.hamcrest.Matchers.greaterThan(250)))
+			.andExpect(jsonPath("$.totals.reopened.reopened").value(org.hamcrest.Matchers.greaterThan(5)))
+			.andExpect(jsonPath("$.categories.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(8)));
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM sla_timer WHERE organization_id = :org AND (stopped_at < started_at OR breached_at > stopped_at)
 				""").param("org", organizationOf(visitor)).query(Integer.class).single()).isZero();
 		// Conversations with replies, notes and customer answers; no note ever reached an email.
 		UUID demoOrg = organizationOf(visitor);
@@ -101,7 +109,9 @@ class DemoTest extends IntegrationTest {
 		getAs(customer, "/api/v1/tickets?queue=ALL").andExpect(status().isForbidden());
 		// Rosa has a resolved request to rate, and other customers' ratings are already in.
 		assertThat(jdbc.sql("SELECT count(*) FROM satisfaction WHERE organization_id = :org").param("org", demo)
-			.query(Integer.class).single()).isEqualTo(10);
+			.query(Integer.class).single()).isGreaterThan(90);
+		assertThat(jdbc.sql("SELECT count(*) FROM satisfaction s JOIN contact k ON k.id = s.contact_id WHERE k.full_name = 'Rosa Diaz'")
+			.query(Integer.class).single()).isZero();
 
 		Cookie back = sessionCookie(send(post("/api/v1/demo/switch"), customer, "{\"to\": \"admin\"}")
 			.andExpect(status().isNoContent()).andReturn());

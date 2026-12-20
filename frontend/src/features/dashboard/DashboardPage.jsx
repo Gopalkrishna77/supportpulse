@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { CircleCheck } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { Alert, Card, InlineLoader, PageHeader } from '../../components/ui.jsx'
+import { Alert, Badge, Card, InlineLoader, PageHeader } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import { describeAuditEvent, formatDateTime, roleLabel } from '../../lib/labels.js'
 import { useOrganization } from '../../lib/reference.js'
+import { percent } from '../analytics/figures.js'
 import { can, useMe } from '../auth/session.js'
+import { PRIORITIES, SLA_STATES } from '../tickets/labels.js'
 
 export function DashboardPage() {
   const { data: me } = useMe()
@@ -18,6 +20,10 @@ export function DashboardPage() {
       <div className="space-y-6">
         <GettingStarted me={me} />
         <Queues />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <NeedsAttention />
+          {can(me, 'VIEW_ANALYTICS') && <LastWeeks />}
+        </div>
         {can(me, 'VIEW_AUDIT_LOG') && <RecentActivity />}
       </div>
     </>
@@ -103,6 +109,91 @@ function RecentActivity() {
   )
 }
 
+/** Open tickets that are overdue or nearly so, the most pressing first. */
+function NeedsAttention() {
+  const tickets = useQuery({
+    queryKey: ['tickets', 'list', 'dashboard'],
+    queryFn: () => api('/api/v1/tickets?queue=AT_RISK&sort=PRIORITY&size=5'),
+    refetchInterval: 60_000,
+  })
+  return (
+    <Card
+      title="Needs attention"
+      actions={
+        tickets.data?.totalItems > 5 && (
+          <Link to="/tickets?queue=AT_RISK" className="text-sm font-medium text-brand underline">
+            All {tickets.data.totalItems}
+          </Link>
+        )
+      }
+    >
+      {tickets.isPending && <InlineLoader />}
+      {tickets.isError && <Alert tone="error">{tickets.error.message}</Alert>}
+      {tickets.data?.items.length === 0 && (
+        <p className="text-sm text-ink-soft">Nothing is overdue or due soon. Well done.</p>
+      )}
+      {tickets.data?.items.length > 0 && (
+        <ul className="-my-1 divide-y divide-line text-sm">
+          {tickets.data.items.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5">
+              <span className="min-w-0">
+                <Link to={`/tickets/${t.id}`} className="font-medium text-brand underline">
+                  {t.subject}
+                </Link>
+                <span className="block text-ink-soft">
+                  {t.assignee?.name ?? 'Unassigned'} · {PRIORITIES[t.priority].label}
+                </span>
+              </span>
+              {t.sla && <Badge tone={SLA_STATES[t.sla].tone}>{SLA_STATES[t.sla].label}</Badge>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+/** Four figures from the analytics page, for the last four weeks. */
+function LastWeeks() {
+  const report = useQuery({ queryKey: ['analytics', '4', ''], queryFn: () => api('/api/v1/analytics?weeks=4') })
+  const t = report.data?.totals
+  const rated = t ? t.ratings.good + t.ratings.okay + t.ratings.poor : 0
+  return (
+    <Card
+      title="Last 4 weeks"
+      description={report.data?.ownTeamsOnly ? 'In your teams.' : undefined}
+      actions={
+        <Link to="/analytics?weeks=4" className="text-sm font-medium text-brand underline">
+          See analytics
+        </Link>
+      }
+    >
+      {report.isPending && <InlineLoader />}
+      {report.isError && <Alert tone="error">{report.error.message}</Alert>}
+      {t && (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-5 text-sm">
+          {[
+            ['Created', t.created, `${t.resolved} resolved`],
+            [
+              'First reply in time',
+              percent(t.firstResponse.met, t.firstResponse.count),
+              `${t.firstResponse.count} replies`,
+            ],
+            ['Resolved in time', percent(t.resolution.met, t.resolution.count), `${t.resolution.count} resolutions`],
+            ['Rated good', percent(t.ratings.good, rated), `${rated} ${rated === 1 ? 'rating' : 'ratings'}`],
+          ].map(([label, value, note]) => (
+            <div key={label}>
+              <dt className="text-ink-soft">{label}</dt>
+              <dd className="mt-0.5 text-xl font-semibold">{value}</dd>
+              <dd className="text-ink-soft">{note}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </Card>
+  )
+}
+
 /** How many tickets are waiting in each queue. */
 function Queues() {
   const counts = useQuery({
@@ -114,7 +205,7 @@ function Queues() {
   const tiles = [
     ['MINE', 'Assigned to me', counts.data.mine],
     ['UNASSIGNED', 'Unassigned', counts.data.unassigned],
-    ['MY_TEAMS', 'Open in my teams', counts.data.myTeams],
+    ['AT_RISK', 'SLA at risk', counts.data.atRisk],
     ['OPEN', 'All open', counts.data.open],
   ]
   return (

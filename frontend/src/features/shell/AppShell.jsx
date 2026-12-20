@@ -3,6 +3,7 @@ import {
   BookOpen,
   Building,
   Building2,
+  ChartNoAxesCombined,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -64,7 +65,8 @@ function navigationFor(me) {
         { to: '/tickets', label: 'Tickets', icon: Inbox },
         { to: '/customers', label: 'Customers', icon: Building },
         { to: '/knowledge', label: 'Knowledge base', icon: BookOpen },
-      ],
+        can(me, 'VIEW_ANALYTICS') && { to: '/analytics', label: 'Analytics', icon: ChartNoAxesCombined },
+      ].filter(Boolean),
     },
     {
       title: 'Settings',

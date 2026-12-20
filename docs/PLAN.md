@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 7 (knowledge base and classification) done
-- **Next action:** milestone 8, analytics and dashboard
+- **Stage:** milestone 8 (analytics and dashboard) done
+- **Next action:** milestone 9, launch (deployment, guide, case study, portfolio entry)
 
 ## Milestones
 
@@ -82,6 +82,10 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-20 | Articles use ticket categories rather than a second list, and light formatting shown without HTML |
 | 2026-12-20 | The help centre is inside the portal, for signed-in customers. A public one would need its own address per organisation |
 | 2026-12-20 | Classification rules only suggest; an agent accepts each part or dismisses them, and the decision is stored |
+| 2026-12-20 | Every analytics figure is defined in [ANALYTICS.md](ANALYTICS.md) and on the page. Figures are computed on request with the ticket page's own business-time arithmetic; nothing is stored |
+| 2026-12-20 | No figures per person. Agents see their own teams only |
+| 2026-12-20 | The ticket export leaves out customer names and what customers wrote |
+| 2026-12-20 | The demo's older tickets are written in batches with a fixed random seed, with the same rows the app would leave |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -100,3 +104,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-20 | Milestone 5: business calendars (hours, time zone, holidays) per team; targets per priority; first-response and resolution timers with pauses, reopening and a written breakdown on each ticket; warnings, breaches and the SLA at risk queue; escalation rules; staff notifications with a bell and per-person settings; demo calendars for London and Toronto, targets and three rules | 98 back-end, 38 front-end and 9 browser tests passed locally, including hand-calculated business-time cases (weekends, holidays, time zones, clock changes, pauses) and accessibility on the new pages in light and dark mode; screens checked by eye | A demo made at a weekend shows few at-risk tickets, because recent history fell outside business hours |
 | 2026-12-20 | Milestone 6: signed inbound email webhook with duplicate guard, threading, follow-ups, automatic-reply handling and rate limits; threading headers and acknowledgements on outgoing email; simulated inbox and log of received email; agent availability; assignment rules per team; Assignee away queue; sample emails in the demo | 114 back-end, 42 front-end and 10 browser tests passed locally, including the same email delivered four times at once, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | No adapter for a real email provider yet |
 | 2026-12-20 | Milestone 7: articles with drafts, publishing, versions and take-down; help centre with search and feedback in the portal; suggested articles for customers and agents; classification rules with suggestions agents accept in part; demo with 7 published articles, a draft and five rules | 120 back-end, 48 front-end and 11 browser tests passed locally, including drafts never reaching customers, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | Search works in English only |
+| 2026-12-20 | Milestone 8: analytics by week and team (created, resolved, open, in time, typical times, reopened, ratings, categories) with definitions, six charts with table views, and two CSV exports; dashboard with tickets needing attention and the last 4 weeks; six months of demo history | 124 back-end, 50 front-end and 12 browser tests passed locally, including every figure against a hand count, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | Opening a demo writes about 300 tickets; check how long it takes on the free server in milestone 9 |

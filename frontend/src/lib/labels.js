@@ -121,6 +121,8 @@ export function describeAuditEvent({ action, details = {} }) {
       return details.away ? `marked ${details.member} as away` : `marked ${details.member} as available`
     case 'team.assignment_changed':
       return `set ${details.team}’s new tickets to ${{ MANUAL: 'wait unassigned', ROUND_ROBIN: 'round robin', FEWEST_OPEN: 'fewest open tickets' }[details.to] ?? details.to}`
+    case 'analytics.exported':
+      return `exported ${details.what === 'tickets' ? 'a ticket list' : 'weekly figures'} for the last ${details.weeks} weeks`
     case 'article.created':
       return `drafted the article “${details.title}”`
     case 'article.published':
