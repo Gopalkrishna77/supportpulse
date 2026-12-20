@@ -57,6 +57,14 @@ export function describeAuditEvent({ action, details = {} }) {
       return `unassigned ${details.number} from ${details.from}`
     case 'ticket.escalated':
       return `escalated ${details.number}`
+    case 'ticket.merged':
+      return `merged ${details.from} into ${details.into}`
+    case 'saved_reply.created':
+      return `added the shared reply “${details.title}”`
+    case 'saved_reply.updated':
+      return `changed the shared reply “${details.title}”`
+    case 'saved_reply.deleted':
+      return `deleted the shared reply “${details.title}”`
     case 'company.created':
       return `added the company ${details.name}`
     case 'company.updated':

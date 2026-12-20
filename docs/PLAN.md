@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 2 (customers, teams and tickets) done
-- **Next action:** milestone 3, conversation (replies, internal notes, attachments, saved replies, merging)
+- **Stage:** milestone 3 (conversation) done
+- **Next action:** milestone 4, customer portal
 
 ## Milestones
 
@@ -54,6 +54,11 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-19 | Contacts join a company automatically when their email domain matches it |
 | 2026-12-19 | Admins create and archive teams; team leads edit the teams they are on. Nobody leaves a team while tickets in it are assigned to them |
 | 2026-12-19 | Customers (portal accounts) are refused by every staff endpoint, checked on the server |
+| 2026-12-20 | Internal notes are kept out of emails by construction: the customer email builder only accepts the text of a public reply, and customer-facing reads select public messages only. Tests check both, and the demo test checks every captured email |
+| 2026-12-20 | Messages and attachments are permanent. Merging doesn't move them: the duplicate is closed and points at the main ticket, whose conversation shows the duplicate's messages labelled "from CH-…" |
+| 2026-12-20 | Attachments are checked by their content (PDF, PNG, JPEG, GIF, WebP, text, CSV, Word, Excel), 5 MB each and 20 MB per message, stored in the database, and always downloaded rather than shown, with nosniff |
+| 2026-12-20 | Replies don't need the ticket's version: two agents replying at once are both kept, and the second is told that someone else wrote meanwhile |
+| 2026-12-20 | A reply's email is queued before the message is saved, so the permanent message can point at it for its delivery status |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -67,3 +72,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-19 | Specification copied from the prompt pack; requirements, architecture and milestones agreed; demo business Cloudharbor (London and Toronto teams) agreed; repository created | Nothing to test yet | Next: milestone 1 |
 | 2026-12-19 | Milestone 1: StockPilot's foundation copied and renamed (sign-in, team, audit log, demo sandboxes, mail outbox, UI kit, CI, scripts); inventory modules removed; SupportPulse roles and permissions; ticket prefix; teal brand and pulse logo; Cloudharbor demo with its eight support staff; own local databases | 69 back-end, 22 front-end and 5 browser tests passed locally, including accessibility on every page in light and dark mode; screens checked by eye | The dashboard is a getting-started page until tickets exist |
 | 2026-12-19 | Milestone 2: customer companies and people (matched by email domain), support teams and members, categories routed to teams, tags; tickets with numbers, statuses, priorities, assignment rules, permanent history and auto-close; queues with counts, filters, search and sorting; Cloudharbor demo with 2 teams, 8 categories, 10 companies and 29 tickets over three weeks | 76 back-end, 25 front-end and 6 browser tests passed locally, including accessibility on every new page in light and dark mode; screens checked by eye | Replies and internal notes come in milestone 3 |
+| 2026-12-20 | Milestone 3: public replies emailed to the customer and internal notes that never are; attachments checked by content with access-checked downloads; saved replies (shared and personal) with placeholders; merging duplicates with the customer told; first-response time; delivery status of each reply; demo conversations and saved replies | 81 back-end, 27 front-end and 7 browser tests passed locally, including accessibility in light and dark mode; screens checked by eye | Customers can't reply yet: the portal comes in milestone 4 |

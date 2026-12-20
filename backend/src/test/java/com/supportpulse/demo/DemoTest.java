@@ -68,6 +68,18 @@ class DemoTest extends IntegrationTest {
 				SELECT count(*) FROM ticket t WHERE t.organization_id = :org AND (t.updated_at > now()
 				   OR EXISTS (SELECT 1 FROM ticket_event e WHERE e.ticket_id = t.id AND e.created_at < t.created_at))
 				""").param("org", organizationOf(visitor)).query(Integer.class).single()).isZero();
+		// Conversations with replies, notes and customer answers; no note ever reached an email.
+		UUID demoOrg = organizationOf(visitor);
+		assertThat(jdbc.sql("SELECT count(*) FROM ticket_message WHERE organization_id = :org AND visibility = 'INTERNAL'")
+			.param("org", demoOrg).query(Integer.class).single()).isGreaterThan(5);
+		assertThat(jdbc.sql("SELECT count(*) FROM ticket_message WHERE organization_id = :org AND author_kind = 'CUSTOMER'")
+			.param("org", demoOrg).query(Integer.class).single()).isGreaterThanOrEqualTo(5);
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM email_message e WHERE e.organization_id = :org AND EXISTS (
+				    SELECT 1 FROM ticket_message m WHERE m.organization_id = :org AND m.visibility = 'INTERNAL'
+				      AND position(m.body IN e.body_text) > 0)
+				""").param("org", demoOrg).query(Integer.class).single()).isZero();
+		getAs(visitor, "/api/v1/saved-replies").andExpect(jsonPath("$.items.length()").value(4));
 		getAs(visitor, "/api/v1/audit-events").andExpect(status().isOk());
 
 		// A second visitor sees only their own sandbox.

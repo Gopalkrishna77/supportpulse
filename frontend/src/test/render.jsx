@@ -14,7 +14,7 @@ export function mockApi(handlers) {
   const fetchMock = vi.fn(async (url, init = {}) => {
     const method = init.method ?? 'GET'
     const key = `${method} ${url}`
-    const body = init.body ? JSON.parse(init.body) : undefined
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body
     calls.push({ key, body, headers: init.headers ?? {} })
     if (!(key in handlers)) throw new Error(`Unexpected request: ${key}`)
     let result = handlers[key]

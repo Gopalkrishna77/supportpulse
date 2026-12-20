@@ -7,6 +7,7 @@ import { Alert, Badge, Button, Card, InlineLoader, PageHeader, SelectField, Text
 import { api, ApiError } from '../../lib/api.js'
 import { formatDateTime } from '../../lib/labels.js'
 import { useMe } from '../auth/session.js'
+import { Composer, ConversationCard, MergeCard } from './Conversation.jsx'
 import { describeEvent, PRIORITIES, STATUS_HELP, STATUSES } from './labels.js'
 import { useStaff, useTeams } from './TicketsPage.jsx'
 
@@ -71,17 +72,32 @@ function Detail({ t }) {
           </span>
         }
       />
-      {t.status === 'CLOSED' && (
-        <Alert className="mb-6">This ticket is closed. If the customer writes again, a new ticket starts.</Alert>
+      {t.mergedInto ? (
+        <Alert className="mb-6">
+          Merged into <Link to={`/tickets/${t.mergedInto.id}`}>{t.mergedInto.name}</Link>. Its conversation continues
+          there.
+        </Alert>
+      ) : (
+        t.status === 'CLOSED' && (
+          <Alert className="mb-6">This ticket is closed. If the customer writes again, a new ticket starts.</Alert>
+        )
+      )}
+      {t.mergedFrom.length > 0 && (
+        <Alert className="mb-6">
+          Includes the conversation of{' '}
+          {t.mergedFrom.map((m, i) => (
+            <span key={m.id}>
+              {i > 0 && ', '}
+              <Link to={`/tickets/${m.id}`}>{m.name}</Link>
+            </span>
+          ))}
+          , merged into this ticket.
+        </Alert>
       )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
-          <Card title={`${t.requester.name} wrote`} description={formatDateTime(t.createdAt)}>
-            <p className="text-sm whitespace-pre-wrap">{t.description}</p>
-            <p className="mt-4 text-sm text-ink-soft">
-              Replies and internal notes arrive with the conversation, in the next version.
-            </p>
-          </Card>
+          <ConversationCard t={t} />
+          <Composer key={`composer-${t.id}`} t={t} />
           <Card title="History" description="Everything that has happened to this ticket. It can’t be changed.">
             <ol className="space-y-3 text-sm">
               {t.events.map((e) => (
@@ -101,6 +117,7 @@ function Detail({ t }) {
           <Assignment key={`assign-${t.version}`} t={t} />
           <Properties key={t.version} t={t} />
           <RequesterCard t={t} />
+          <MergeCard t={t} />
         </div>
       </div>
     </>

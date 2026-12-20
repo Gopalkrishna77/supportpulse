@@ -73,7 +73,8 @@ class TicketController {
 			String channel, Requester requester, Ref team, Ref assignee, Ref category, List<String> tags,
 			Instant createdAt, Instant updatedAt, Instant resolvedAt, Instant closedAt, int version, List<Event> events,
 			List<OtherTicket> otherTickets, List<String> nextStatuses, boolean canWork, boolean canAssign,
-			boolean canTake, boolean canHandBack) {
+			boolean canTake, boolean canHandBack, Instant firstRespondedAt, Ref mergedInto, List<Ref> mergedFrom,
+			List<ConversationQueries.Item> conversation, long lastSeq) {
 	}
 
 	record Queues(long mine, long unassigned, long myTeams, long open) {
@@ -86,10 +87,12 @@ class TicketController {
 			"PRIORITY", "CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END, t.created_at ASC");
 
 	private final TicketService tickets;
+	private final ConversationQueries conversations;
 	private final JdbcClient jdbc;
 
-	TicketController(TicketService tickets, JdbcClient jdbc) {
+	TicketController(TicketService tickets, ConversationQueries conversations, JdbcClient jdbc) {
 		this.tickets = tickets;
+		this.conversations = conversations;
 		this.jdbc = jdbc;
 	}
 
@@ -186,8 +189,10 @@ class TicketController {
 		member.requireStaff();
 		Map<String, Object> t = jdbc.sql("""
 				SELECT t.*, k.full_name AS requester_name, k.email AS requester_email, c.name AS company_name,
-				       tm.name AS team_name, u.full_name AS assignee_name, cat.name AS category_name
+				       tm.name AS team_name, u.full_name AS assignee_name, cat.name AS category_name,
+				       mt.number AS merged_into_number
 				FROM ticket t JOIN contact k ON k.id = t.requester_id
+				LEFT JOIN ticket mt ON mt.id = t.merged_into_id
 				LEFT JOIN customer_company c ON c.id = t.company_id
 				LEFT JOIN team tm ON tm.id = t.team_id
 				LEFT JOIN app_user u ON u.id = t.assignee_id
@@ -220,6 +225,10 @@ class TicketController {
 			.query((rs, n) -> new OtherTicket(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
 					rs.getString(4), rs.getTimestamp(5).toInstant()))
 			.list();
+		List<Ref> mergedFrom = jdbc.sql("SELECT id, number FROM ticket WHERE merged_into_id = :id ORDER BY number")
+			.param("id", id)
+			.query((rs, n) -> new Ref(rs.getObject(1, UUID.class), rs.getString(2)))
+			.list();
 		Status status = Status.valueOf((String) t.get("status"));
 		UUID assigneeId = (UUID) t.get("assignee_id");
 		boolean work = member.can(Permission.WORK_TICKETS) && status != Status.CLOSED;
@@ -237,7 +246,9 @@ class TicketController {
 				instant(t.get("updated_at")), instant(t.get("resolved_at")), instant(t.get("closed_at")),
 				(Integer) t.get("version"), events, others, next, work, assign,
 				work && assigneeId == null && member.role().staff() && canJoin(member, (UUID) t.get("team_id")),
-				work && member.userId().equals(assigneeId));
+				work && member.userId().equals(assigneeId), instant(t.get("first_responded_at")),
+				ref(t, "merged_into_id", "merged_into_number"), mergedFrom, conversations.conversation(id, false),
+				conversations.lastSeq(id));
 	}
 
 	// ---- Changing ----

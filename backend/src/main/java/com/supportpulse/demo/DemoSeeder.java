@@ -70,6 +70,11 @@ class DemoSeeder {
 	 */
 	private record T(String requester, String category, String priority, double hoursAgo, String assignee, String end,
 			String subject, String description, List<String> tags) {
+
+		/** Contacts' email names are their first names. */
+		String requesterFirstName() {
+			return Character.toUpperCase(requester.charAt(0)) + requester.substring(1);
+		}
 	}
 
 	private static final List<T> TICKETS = List.of(
@@ -204,6 +209,17 @@ class DemoSeeder {
 			}
 		}
 
+		// ---- Saved replies everyone can use ----
+		CurrentMember amelia = people.get("Amelia Hart");
+		tickets.savedReply(amelia, "Thanks for your patience",
+				"Hi {{customer.firstName}},\n\nThanks for your patience while we looked into this.\n\n{{agent.firstName}}");
+		tickets.savedReply(amelia, "How to add a team member",
+				"Hi {{customer.firstName}},\n\nGo to Settings > Team > Invite, enter their email address and choose a role. They get an email with a link to set their password.\n\n{{agent.firstName}}");
+		tickets.savedReply(people.get("Marcus Webb"), "Ask for a screenshot",
+				"Hi {{customer.firstName}},\n\nCould you send a screenshot of what you see, and the time it happened? That helps us find it in our logs.\n\n{{agent.firstName}}");
+		tickets.savedReply(people.get("Marcus Webb"), "Calendar sync: reconnect",
+				"Hi {{customer.firstName}},\n\nPlease go to Settings > Integrations, choose Disconnect next to Google Calendar, then Connect again. Appointments from the last 30 days sync again within a few minutes.\n\n{{agent.firstName}}");
+
 		// ---- Three weeks of tickets, each step at its own time ----
 		Instant now = Instant.now();
 		for (T t : TICKETS) {
@@ -214,29 +230,58 @@ class DemoSeeder {
 			if (t.assignee() == null) {
 				if (!t.end().equals("NEW") && !t.end().equals("OPEN")) {
 					// Answered by the lead without assigning it to anyone.
-					finish(lead, ticket, at.plusSeconds(1800), t, now);
+					finish(lead, ticket, contacts.get(t.requester()), at.plusSeconds(1800), t, now);
 				}
 				continue;
 			}
 			CurrentMember worker = people.get(t.assignee());
 			tickets.assign(lead, at.plusSeconds(600), ticket, worker.userId());
-			finish(worker, ticket, at.plusSeconds(1800), t, now);
+			finish(worker, ticket, contacts.get(t.requester()), at.plusSeconds(1800), t, now);
 		}
 		return admin;
 	}
 
-	/** Moves the ticket to its final status in plausible steps, never later than now. */
-	private void finish(CurrentMember worker, UUID ticket, Instant start, T t, Instant now) {
+	/**
+	 * Writes the conversation and moves the ticket to its final status in plausible steps, never
+	 * later than now: a first answer, sometimes a question to the customer and their reply, notes
+	 * between colleagues, and the answer that resolves it.
+	 */
+	private void finish(CurrentMember worker, UUID ticket, UUID customer, Instant start, T t, Instant now) {
+		String hi = "Hi " + t.requesterFirstName() + ",\n\n";
+		String sign = "\n\n" + worker.fullName().split(" ")[0];
 		switch (t.end()) {
-			case "PENDING" -> tickets.status(worker, start, ticket, "PENDING");
-			case "ESCALATED" -> tickets.status(worker, start, ticket, "ESCALATED");
+			case "OPEN" -> tickets.reply(worker, start, ticket, false,
+					hi + "Thanks for getting in touch. I'm looking into this now and will update you today." + sign, null);
+			case "PENDING" -> tickets.reply(worker, start, ticket, false, hi
+					+ "Could you send a screenshot of what you see, and the time it happened? That helps us find it in our logs."
+					+ sign, "PENDING");
+			case "ESCALATED" -> {
+				tickets.reply(worker, start, ticket, true,
+						"Several customers report this since this morning. Escalating so the team lead can check with engineering.",
+						null);
+				tickets.status(worker, earlier(start.plusSeconds(600), now), ticket, "ESCALATED");
+				tickets.reply(worker, earlier(start.plusSeconds(900), now), ticket, false, hi
+						+ "I'm sorry about this. I've raised it with our specialists as a priority and will update you within the hour."
+						+ sign, null);
+			}
 			case "RESOLVED" -> {
-				tickets.status(worker, start, ticket, "PENDING");
-				tickets.status(worker, earlier(start.plusSeconds(6 * 3600), now), ticket, "RESOLVED");
+				tickets.reply(worker, start, ticket, false,
+						hi + "Happy to help. Could you confirm which location this is for?" + sign, "PENDING");
+				tickets.customerReply(worker, earlier(start.plusSeconds(3 * 3600), now), ticket, customer,
+						"It's for our main location. Thanks!");
+				tickets.reply(worker, earlier(start.plusSeconds(4 * 3600), now), ticket, true,
+						"Checked the account settings; the main location is the only one with online booking on.", null);
+				tickets.reply(worker, earlier(start.plusSeconds(6 * 3600), now), ticket, false,
+						hi + "All done: it's set up for your main location now. Let me know if anything else comes up." + sign,
+						"RESOLVED");
 			}
 			case "CLOSED" -> {
 				Instant resolved = start.plusSeconds(10 * 3600);
-				tickets.status(worker, resolved, ticket, "RESOLVED");
+				tickets.reply(worker, start, ticket, false,
+						hi + "Thanks for letting us know. I'm on it." + sign, null);
+				tickets.reply(worker, resolved, ticket, false,
+						hi + "This is sorted now. I'll close the request in a few days unless you need anything else." + sign,
+						"RESOLVED");
 				tickets.status(worker, earlier(resolved.plus(Duration.ofDays(5)), now), ticket, "CLOSED");
 			}
 			default -> {

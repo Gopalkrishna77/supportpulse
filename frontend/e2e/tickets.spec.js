@@ -36,7 +36,7 @@ test('an agent works a ticket from the queue and raises a new one for a new cust
   await page.getByLabel('Tags').fill('holidays')
   await page.getByRole('button', { name: 'Create ticket' }).click()
   await expect(page.getByRole('heading', { name: 'Studio closed on 1 January' })).toBeVisible()
-  const customer = page.getByRole('region', { name: 'Customer' })
+  const customer = page.getByRole('region', { name: 'Customer', exact: true })
   await expect(customer).toContainText('Lakeside Yoga')
   await expect(page.getByRole('region', { name: 'Assigned to' })).toContainText('in Customer Care')
 

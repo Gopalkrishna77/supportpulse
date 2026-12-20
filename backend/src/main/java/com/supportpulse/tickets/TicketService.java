@@ -320,7 +320,16 @@ public class TicketService {
 
 	// ---- Shared ----
 
-	private Locked lock(CurrentMember member, UUID id, Integer version) {
+	/** Locks the ticket for a new message: no version needed, since two replies can both be kept. */
+	Locked lockForMessage(CurrentMember member, UUID id) {
+		return lock(member, id, null, false);
+	}
+
+	Locked lock(CurrentMember member, UUID id, Integer version) {
+		return lock(member, id, version, true);
+	}
+
+	private Locked lock(CurrentMember member, UUID id, Integer version, boolean checkVersion) {
 		Locked t = jdbc.sql("""
 				SELECT id, number, status, priority, category_id, team_id, assignee_id, version FROM ticket
 				WHERE id = :id AND organization_id = :org FOR UPDATE
@@ -335,14 +344,14 @@ public class TicketService {
 		if (t.status() == Status.CLOSED) {
 			throw ApiException.conflict("closed", "This ticket is closed and can't be changed. A reply from the customer starts a new one.");
 		}
-		if (version == null || version != t.version()) {
+		if (checkVersion && (version == null || version != t.version())) {
 			throw ApiException.conflict("stale", "Someone else changed this ticket a moment ago. Reload to see their change.");
 		}
 		return t;
 	}
 
 	/** {@code set} keys are our own column names, never user input. */
-	private void save(UUID id, Map<String, Object> set, Instant now) {
+	void save(UUID id, Map<String, Object> set, Instant now) {
 		set.putIfAbsent("updated_at", Timestamp.from(now));
 		StringBuilder sql = new StringBuilder("UPDATE ticket SET version = version + 1");
 		set.keySet().forEach(k -> sql.append(", ").append(k).append(" = :").append(k));
@@ -435,7 +444,7 @@ public class TicketService {
 				""").param("id", ticketId).query(String.class).list();
 	}
 
-	private void event(CurrentMember member, UUID ticketId, UUID actor, String kind, String from, String to, Instant at) {
+	void event(CurrentMember member, UUID ticketId, UUID actor, String kind, String from, String to, Instant at) {
 		jdbc.sql("""
 				INSERT INTO ticket_event (organization_id, ticket_id, actor_id, kind, from_value, to_value, created_at)
 				VALUES (:org, :ticket, :actor, :kind, :from, :to, :at)
@@ -471,7 +480,7 @@ public class TicketService {
 		return id;
 	}
 
-	private String name(UUID userId) {
+	String name(UUID userId) {
 		return jdbc.sql("SELECT full_name FROM app_user WHERE id = :id").param("id", userId).query(String.class).single();
 	}
 

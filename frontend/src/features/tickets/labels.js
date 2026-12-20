@@ -49,6 +49,10 @@ export function describeEvent({ kind, from, to }) {
       return from ? `changed the category from ${from} to ${to}` : `set the category to ${to}`
     case 'TAGS':
       return to ? `set the tags to ${to}` : 'removed all tags'
+    case 'MERGED_INTO':
+      return `merged it into ${to}`
+    case 'MERGED_FROM':
+      return `merged ${to} into it`
     case 'SUBJECT':
       return `changed the subject to “${to}”`
     default:

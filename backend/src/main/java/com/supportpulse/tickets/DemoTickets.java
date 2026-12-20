@@ -18,13 +18,38 @@ import com.supportpulse.identity.CurrentMember;
 public class DemoTickets {
 
 	private final TicketService tickets;
+	private final ConversationService conversation;
 	private final CategoryController categories;
+	private final SavedReplyController savedReplies;
 	private final JdbcClient jdbc;
 
-	DemoTickets(TicketService tickets, CategoryController categories, JdbcClient jdbc) {
+	DemoTickets(TicketService tickets, ConversationService conversation, CategoryController categories,
+			SavedReplyController savedReplies, JdbcClient jdbc) {
 		this.tickets = tickets;
+		this.conversation = conversation;
 		this.categories = categories;
+		this.savedReplies = savedReplies;
 		this.jdbc = jdbc;
+	}
+
+	/**
+	 * A reply or internal note written at {@code at}. The email a reply sends is dated to match;
+	 * in a demo it is only ever captured, never sent.
+	 */
+	public void reply(CurrentMember member, Instant at, UUID ticket, boolean internal, String body, String afterStatus) {
+		conversation.reply(member, ticket, internal ? "INTERNAL" : "PUBLIC", body, afterStatus, List.of(), null, at);
+		jdbc.sql("""
+				UPDATE email_message SET created_at = :at WHERE id = (SELECT email_message_id FROM ticket_message
+				    WHERE ticket_id = :ticket ORDER BY seq DESC LIMIT 1)
+				""").param("at", java.sql.Timestamp.from(at)).param("ticket", ticket).update();
+	}
+
+	public void customerReply(CurrentMember member, Instant at, UUID ticket, UUID contact, String body) {
+		conversation.addCustomerMessage(member.organizationId(), ticket, contact, body, List.of(), at);
+	}
+
+	public void savedReply(CurrentMember lead, String title, String body) {
+		savedReplies.create(lead, new SavedReplyController.SavedReplyRequest(title, body, true));
 	}
 
 	public UUID category(CurrentMember admin, String name, UUID team) {
