@@ -19,6 +19,12 @@ import { SupportTeamsPage } from '../features/setup/SupportTeamsPage.jsx'
 import { NewTicketPage } from '../features/tickets/NewTicketPage.jsx'
 import { TicketPage } from '../features/tickets/TicketPage.jsx'
 import { TicketsPage } from '../features/tickets/TicketsPage.jsx'
+import {
+  PortalNewTicketPage,
+  PortalTicketPage,
+  PortalTicketsPage,
+  RequirePortal,
+} from '../features/portal/PortalPages.jsx'
 import { OrganizationPage } from '../features/settings/OrganizationPage.jsx'
 import { PageHeader } from '../components/ui.jsx'
 
@@ -34,6 +40,15 @@ const pages = [
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/invite', element: <AcceptInvitePage /> },
   { path: '/dev/mailbox', element: <MailboxPage /> },
+  {
+    path: '/portal',
+    element: <RequirePortal />,
+    children: [
+      { index: true, element: <PortalTicketsPage /> },
+      { path: 'new', element: <PortalNewTicketPage /> },
+      { path: 'tickets/:id', element: <PortalTicketPage /> },
+    ],
+  },
   {
     path: '/',
     element: <RequireAuth />,

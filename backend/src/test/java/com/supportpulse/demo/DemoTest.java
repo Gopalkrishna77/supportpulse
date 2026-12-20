@@ -88,6 +88,31 @@ class DemoTest extends IntegrationTest {
 	}
 
 	@Test
+	void theVisitorCanLookAtThePortalAsTheSampleCustomerAndComeBack() throws Exception {
+		Cookie visitor = startDemo();
+		UUID demo = organizationOf(visitor);
+		var switched = send(post("/api/v1/demo/switch"), visitor, "{\"to\": \"customer\"}").andExpect(status().isNoContent())
+			.andReturn();
+		Cookie customer = sessionCookie(switched);
+		getAs(customer, "/api/v1/auth/me").andExpect(jsonPath("$.role").value("CUSTOMER"))
+			.andExpect(jsonPath("$.user.fullName").value("Rosa Diaz"));
+		assertThat(organizationOf(customer)).isEqualTo(demo);
+		getAs(customer, "/api/v1/portal/tickets?status=ALL").andExpect(jsonPath("$.totalItems").value(3));
+		getAs(customer, "/api/v1/tickets?queue=ALL").andExpect(status().isForbidden());
+		// Rosa has a resolved request to rate, and other customers' ratings are already in.
+		assertThat(jdbc.sql("SELECT count(*) FROM satisfaction WHERE organization_id = :org").param("org", demo)
+			.query(Integer.class).single()).isEqualTo(10);
+
+		Cookie back = sessionCookie(send(post("/api/v1/demo/switch"), customer, "{\"to\": \"admin\"}")
+			.andExpect(status().isNoContent()).andReturn());
+		getAs(back, "/api/v1/auth/me").andExpect(jsonPath("$.role").value("ADMIN"));
+
+		// Nowhere but a demo.
+		Cookie real = register("Acme", "Ada Owner", "ada@example.test");
+		send(post("/api/v1/demo/switch"), real, "{\"to\": \"customer\"}").andExpect(status().isNotFound());
+	}
+
+	@Test
 	void demoPeopleCannotSignInWithAPassword() throws Exception {
 		Cookie visitor = startDemo();
 		String email = json(getAs(visitor, "/api/v1/auth/me").andReturn(), "$.user.email");
@@ -112,7 +137,8 @@ class DemoTest extends IntegrationTest {
 		assertThat(jdbc.sql("SELECT count(*) FROM organization WHERE id = :id").param("id", demo).query(Integer.class)
 			.single()).isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM app_user WHERE email LIKE '%.invalid'").query(Integer.class).single())
-			.isEqualTo(9);
+			// The other sandbox's people: the visitor, eight staff and the sample customer.
+			.isEqualTo(10);
 		getAs(visitor, "/api/v1/auth/me").andExpect(status().isUnauthorized());
 		getAs(real, "/api/v1/auth/me").andExpect(status().isOk());
 		getAs(keeper, "/api/v1/members").andExpect(jsonPath("$.items.length()").value(9));

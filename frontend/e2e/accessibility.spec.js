@@ -34,5 +34,17 @@ for (const colorScheme of ['light', 'dark']) {
       await page.waitForLoadState('networkidle')
       expect.soft(await problems(page), path).toEqual([])
     }
+
+    // The customer portal, as the demo's sample customer.
+    await page.goto('/')
+    await page.getByRole('button', { name: 'See the customer portal as Rosa Diaz' }).click()
+    await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
+    const mine = await (await page.request.get('/api/v1/portal/tickets?status=ALL')).json()
+    for (const path of ['/portal', '/portal/new', ...mine.items.map((t) => `/portal/tickets/${t.id}`)]) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      expect.soft(await problems(page), path).toEqual([])
+    }
   })
 }

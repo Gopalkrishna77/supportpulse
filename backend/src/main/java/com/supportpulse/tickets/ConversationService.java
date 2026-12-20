@@ -100,7 +100,7 @@ public class ConversationService {
 		}
 		UUID messageId = insertMessage(member.organizationId(), ticketId, internal ? "INTERNAL" : "PUBLIC", "AGENT",
 				member.userId(), null, text, emailId, now);
-		saveFiles(member.organizationId(), messageId, checked, now);
+		saveFiles(member.organizationId(), ticketId, messageId, checked, now);
 
 		Map<String, Object> set = new LinkedHashMap<>();
 		if (!internal && ticket.get("first_responded_at") == null) {
@@ -143,7 +143,7 @@ public class ConversationService {
 		}
 		List<Checked> checked = check(files);
 		UUID id = insertMessage(organizationId, ticketId, "PUBLIC", "CUSTOMER", null, contactId, body.strip(), null, now);
-		saveFiles(organizationId, id, checked, now);
+		saveFiles(organizationId, ticketId, id, checked, now);
 		if (status == Status.PENDING || status == Status.RESOLVED) {
 			jdbc.sql("""
 					UPDATE ticket SET status = 'OPEN', resolved_at = NULL, updated_at = :now, version = version + 1 WHERE id = :id
@@ -226,7 +226,7 @@ public class ConversationService {
 
 	// ---- Attachments ----
 
-	record Download(String fileName, String contentType, byte[] content) {
+	public record Download(String fileName, String contentType, byte[] content) {
 	}
 
 	/**
@@ -235,20 +235,32 @@ public class ConversationService {
 	 */
 	@Transactional(readOnly = true)
 	public Download attachment(UUID organizationId, UUID ticketId, UUID attachmentId, boolean publicOnly) {
+		return attachment(organizationId, ticketId, attachmentId, publicOnly, null);
+	}
+
+	/**
+	 * With {@code requesterId}, only tickets that person raised count, so a customer never reaches
+	 * a file on someone else's ticket that staff merged into theirs.
+	 */
+	@Transactional(readOnly = true)
+	public Download attachment(UUID organizationId, UUID ticketId, UUID attachmentId, boolean publicOnly,
+			UUID requesterId) {
 		return jdbc.sql("""
 				WITH RECURSIVE family AS (
 				    SELECT id FROM ticket WHERE id = :ticket AND organization_id = :org
 				    UNION SELECT t.id FROM ticket t JOIN family f ON t.merged_into_id = f.id
+				    WHERE CAST(:requester AS uuid) IS NULL OR t.requester_id = :requester
 				)
 				SELECT a.file_name, a.content_type, a.content FROM attachment a
-				JOIN ticket_message m ON m.id = a.message_id
-				WHERE a.id = :id AND a.organization_id = :org AND m.ticket_id IN (SELECT id FROM family)
-				  AND (:publicOnly = false OR m.visibility = 'PUBLIC')
+				LEFT JOIN ticket_message m ON m.id = a.message_id
+				WHERE a.id = :id AND a.organization_id = :org AND a.ticket_id IN (SELECT id FROM family)
+				  AND (:publicOnly = false OR m.id IS NULL OR m.visibility = 'PUBLIC')
 				""")
 			.param("ticket", ticketId)
 			.param("org", organizationId)
 			.param("id", attachmentId)
 			.param("publicOnly", publicOnly)
+			.param("requester", requesterId)
 			.query((rs, n) -> new Download(rs.getString(1), rs.getString(2), rs.getBytes(3)))
 			.optional()
 			.orElseThrow(() -> ApiException.notFound("Attachment"));
@@ -292,15 +304,26 @@ public class ConversationService {
 		return out;
 	}
 
-	private void saveFiles(UUID organizationId, UUID messageId, List<Checked> files, Instant now) {
+	/** Files sent with a new request: they belong to its opening description. */
+	public void saveOpeningFiles(UUID organizationId, UUID ticketId, List<Upload> files, Instant now) {
+		saveFiles(organizationId, ticketId, null, check(files), now);
+	}
+
+	/** Checks files before anything is saved, so a refused file leaves no half-made ticket. */
+	public void checkFiles(List<Upload> files) {
+		check(files);
+	}
+
+	private void saveFiles(UUID organizationId, UUID ticketId, UUID messageId, List<Checked> files, Instant now) {
 		for (Checked f : files) {
 			jdbc.sql("""
-					INSERT INTO attachment (id, organization_id, message_id, file_name, content_type, size_bytes, sha256,
-					                        content, created_at)
-					VALUES (:id, :org, :message, :name, :type, :size, :sha, :content, :now)
+					INSERT INTO attachment (id, organization_id, ticket_id, message_id, file_name, content_type, size_bytes,
+					                        sha256, content, created_at)
+					VALUES (:id, :org, :ticket, :message, :name, :type, :size, :sha, :content, :now)
 					""")
 				.param("id", UUID.randomUUID())
 				.param("org", organizationId)
+				.param("ticket", ticketId)
 				.param("message", messageId)
 				.param("name", f.name())
 				.param("type", f.type())
@@ -353,7 +376,7 @@ public class ConversationService {
 	}
 
 	/** Reads an uploaded file into memory; the size limits are checked before anything is kept. */
-	static Upload upload(MultipartFile file) {
+	public static Upload upload(MultipartFile file) {
 		try {
 			return new Upload(file.getOriginalFilename(), file.getBytes());
 		}

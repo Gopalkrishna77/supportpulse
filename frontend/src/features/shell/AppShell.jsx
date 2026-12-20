@@ -23,6 +23,7 @@ import { api } from '../../lib/api.js'
 import { formatDateTime, roleLabel } from '../../lib/labels.js'
 import { Brand } from '../auth/AuthLayout.jsx'
 import { can, useApplySignIn, useMe, useSignOut } from '../auth/session.js'
+import { useSwitchView } from '../demo/switch.js'
 
 /** Everything behind sign-in. Sends visitors who aren't signed in to the sign-in page. */
 export function RequireAuth() {
@@ -43,6 +44,8 @@ export function RequireAuth() {
     )
   }
   if (!me) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // Customers have the portal and nothing else.
+  if (me.role === 'CUSTOMER') return <Navigate to="/portal" replace />
   return <AppShell me={me} />
 }
 
@@ -242,6 +245,7 @@ function OrganizationSwitcher({ me }) {
 
 /** Reminds visitors that this is a private sandbox with made-up data, and when it goes. */
 function DemoBanner({ expiresAt, canSeeEmails }) {
+  const switchView = useSwitchView()
   return (
     <aside
       aria-label="Demo"
@@ -262,7 +266,15 @@ function DemoBanner({ expiresAt, canSeeEmails }) {
           </>
         ) : (
           '.'
-        )}
+        )}{' '}
+        <button
+          type="button"
+          onClick={() => switchView.mutate('customer')}
+          disabled={switchView.isPending}
+          className="cursor-pointer font-medium text-brand underline"
+        >
+          See the customer portal as Rosa Diaz
+        </button>
       </p>
     </aside>
   )

@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 3 (conversation) done
-- **Next action:** milestone 4, customer portal
+- **Stage:** milestone 4 (customer portal) done
+- **Next action:** milestone 5, SLA (business calendars, targets, timers, escalation)
 
 ## Milestones
 
@@ -59,6 +59,13 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-20 | Attachments are checked by their content (PDF, PNG, JPEG, GIF, WebP, text, CSV, Word, Excel), 5 MB each and 20 MB per message, stored in the database, and always downloaded rather than shown, with nosniff |
 | 2026-12-20 | Replies don't need the ticket's version: two agents replying at once are both kept, and the second is told that someone else wrote meanwhile |
 | 2026-12-20 | A reply's email is queued before the message is saved, so the permanent message can point at it for its delivery status |
+| 2026-12-20 | Portal accounts are memberships with the Customer role, made through the same invitation links as staff. A contact is linked to their account the first time they use the portal (matched by the invitation's address); until then the address can't change |
+| 2026-12-20 | The portal API starts every call from the signed-in customer's own contact and looks tickets up together with it, so other customers' tickets are simply not found. It reads conversations only through the public-only reader |
+| 2026-12-20 | If staff merge another customer's request into a customer's ticket, the portal leaves the other customer's messages and files out |
+| 2026-12-20 | Files sent with a new request belong to the ticket's opening description (attachments now always carry their ticket) |
+| 2026-12-20 | Ratings: one per ticket (Good, Okay or Poor, with an optional comment), from its requester, once resolved; permanent |
+| 2026-12-20 | Replies to a closed request are refused with a pointer to start a new one; email replies to closed tickets will start linked tickets in milestone 6 |
+| 2026-12-20 | The demo includes a customer account (Rosa Diaz); a demo-only switch lets the visitor see the portal as her and come back. It works only between a demo sandbox's own demo people |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -73,3 +80,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-19 | Milestone 1: StockPilot's foundation copied and renamed (sign-in, team, audit log, demo sandboxes, mail outbox, UI kit, CI, scripts); inventory modules removed; SupportPulse roles and permissions; ticket prefix; teal brand and pulse logo; Cloudharbor demo with its eight support staff; own local databases | 69 back-end, 22 front-end and 5 browser tests passed locally, including accessibility on every page in light and dark mode; screens checked by eye | The dashboard is a getting-started page until tickets exist |
 | 2026-12-19 | Milestone 2: customer companies and people (matched by email domain), support teams and members, categories routed to teams, tags; tickets with numbers, statuses, priorities, assignment rules, permanent history and auto-close; queues with counts, filters, search and sorting; Cloudharbor demo with 2 teams, 8 categories, 10 companies and 29 tickets over three weeks | 76 back-end, 25 front-end and 6 browser tests passed locally, including accessibility on every new page in light and dark mode; screens checked by eye | Replies and internal notes come in milestone 3 |
 | 2026-12-20 | Milestone 3: public replies emailed to the customer and internal notes that never are; attachments checked by content with access-checked downloads; saved replies (shared and personal) with placeholders; merging duplicates with the customer told; first-response time; delivery status of each reply; demo conversations and saved replies | 81 back-end, 27 front-end and 7 browser tests passed locally, including accessibility in light and dark mode; screens checked by eye | Customers can't reply yet: the portal comes in milestone 4 |
+| 2026-12-20 | Milestone 4: customer portal (my requests, new request with files and topic, conversation without internal notes, replies that reopen waiting requests, ratings); invitations and removal from the contact page; customers kept off the team page and every staff endpoint; ratings shown to staff; demo customer and view switch | 85 back-end, 29 front-end and 8 browser tests passed locally, including accessibility on the portal pages in light and dark mode; screens checked on desktop and phone | Staff aren't notified of customer replies yet (milestone 5) |

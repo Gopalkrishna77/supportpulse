@@ -23,7 +23,9 @@ import com.supportpulse.customers.CustomerController.CompanyView;
 import com.supportpulse.customers.CustomerController.ContactRequest;
 import com.supportpulse.customers.CustomerController.ContactRow;
 import com.supportpulse.customers.CustomerController.ContactView;
+import com.supportpulse.customers.CustomerController.Portal;
 import com.supportpulse.identity.CurrentMember;
+import com.supportpulse.identity.PortalAccess;
 import com.supportpulse.identity.Permission;
 import com.supportpulse.shared.ApiException;
 import com.supportpulse.shared.PageResponse;
@@ -41,10 +43,12 @@ public class CustomerService {
 
 	private final JdbcClient jdbc;
 	private final AuditLog audit;
+	private final PortalAccess portal;
 
-	CustomerService(JdbcClient jdbc, AuditLog audit) {
+	CustomerService(JdbcClient jdbc, AuditLog audit, PortalAccess portal) {
 		this.jdbc = jdbc;
 		this.audit = audit;
+		this.portal = portal;
 	}
 
 	// ---- Companies ----
@@ -207,10 +211,15 @@ public class CustomerService {
 			.stream()
 			.findFirst()
 			.orElseThrow(() -> ApiException.notFound("Contact"));
+		PortalAccess.Status status = portal.status(member.organizationId(), (UUID) k.get("user_id"), (String) k.get("email"));
+		boolean archived = k.get("archived_at") != null;
 		return new ContactView(id, (String) k.get("full_name"), (String) k.get("email"), (String) k.get("phone"),
 				(String) k.get("job_title"), (UUID) k.get("company_id"), (String) k.get("company_name"),
-				(String) k.get("notes"), k.get("archived_at") != null, ((Timestamp) k.get("created_at")).toInstant(),
-				member.can(Permission.WORK_TICKETS), member.can(Permission.MANAGE_SUPPORT_SETUP));
+				(String) k.get("notes"), archived, ((Timestamp) k.get("created_at")).toInstant(),
+				member.can(Permission.WORK_TICKETS), member.can(Permission.MANAGE_SUPPORT_SETUP),
+				new Portal(status.active(), status.invitedAt(),
+						!archived && !status.active() && member.can(Permission.WORK_TICKETS),
+						(status.active() || status.invitedAt() != null) && member.can(Permission.MANAGE_SUPPORT_SETUP)));
 	}
 
 	@Transactional
@@ -275,6 +284,14 @@ public class CustomerService {
 		member.require(Permission.WORK_TICKETS);
 		Map<String, Object> before = row("contact", member, id, "Contact");
 		String email = body.email().strip().toLowerCase(Locale.ROOT);
+		if (!email.equals(before.get("email"))) {
+			PortalAccess.Status status = portal.status(member.organizationId(), (UUID) before.get("user_id"),
+					(String) before.get("email"));
+			if (before.get("user_id") == null && (status.active() || status.invitedAt() != null)) {
+				throw ApiException.field(HttpStatus.CONFLICT, "portal_email", "email",
+						"This person has been invited to the portal with this address. Remove their portal access before changing it.");
+			}
+		}
 		UUID company = body.companyId() == null ? null : checkCompany(member, body.companyId());
 		try {
 			jdbc.sql("""
@@ -306,6 +323,25 @@ public class CustomerService {
 			audit.record(member.organizationId(), member.userId(), "contact.updated", "contact", id,
 					Map.of("name", body.fullName().strip(), "fields", fields));
 		}
+	}
+
+	// ---- Portal access ----
+
+	@Transactional
+	void invitePortal(CurrentMember member, UUID id) {
+		member.require(Permission.WORK_TICKETS);
+		Map<String, Object> k = row("contact", member, id, "Contact");
+		if (k.get("archived_at") != null) {
+			throw ApiException.conflict("archived", "Restore this person before inviting them.");
+		}
+		portal.invite(member, (String) k.get("email"), (String) k.get("full_name"));
+	}
+
+	@Transactional
+	void removePortal(CurrentMember member, UUID id) {
+		member.require(Permission.MANAGE_SUPPORT_SETUP);
+		Map<String, Object> k = row("contact", member, id, "Contact");
+		portal.remove(member, (UUID) k.get("user_id"), (String) k.get("email"), (String) k.get("full_name"));
 	}
 
 	// ---- Shared ----

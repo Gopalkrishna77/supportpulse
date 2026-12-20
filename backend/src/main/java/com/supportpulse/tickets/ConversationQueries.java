@@ -40,15 +40,42 @@ public class ConversationQueries {
 	}
 
 	public List<Item> conversation(UUID ticketId, boolean publicOnly) {
+		return conversation(ticketId, publicOnly, null);
+	}
+
+	/**
+	 * With {@code requesterId}, merged tickets count only if that person raised them, so a customer
+	 * never reads another customer's request that staff merged into theirs.
+	 */
+	public List<Item> conversation(UUID ticketId, boolean publicOnly, UUID requesterId) {
 		// This ticket and every ticket merged into it, however many steps back.
 		Map<UUID, String> family = new LinkedHashMap<>();
 		jdbc.sql("""
 				WITH RECURSIVE family AS (
 				    SELECT id, number FROM ticket WHERE id = :id
 				    UNION SELECT t.id, t.number FROM ticket t JOIN family f ON t.merged_into_id = f.id
+				    WHERE CAST(:requester AS uuid) IS NULL OR t.requester_id = :requester
 				)
 				SELECT id, number FROM family
-				""").param("id", ticketId).query((rs, n) -> family.put(rs.getObject(1, UUID.class), rs.getString(2))).list();
+				""").param("id", ticketId).param("requester", requesterId).query((rs, n) -> family.put(rs.getObject(1, UUID.class), rs.getString(2))).list();
+
+		Map<UUID, List<File>> files = new LinkedHashMap<>();
+		Map<UUID, List<File>> openingFiles = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT a.message_id, a.ticket_id, a.id, a.file_name, a.content_type, a.size_bytes FROM attachment a
+				LEFT JOIN ticket_message m ON m.id = a.message_id
+				WHERE a.ticket_id IN (:ids) AND (:publicOnly = false OR m.id IS NULL OR m.visibility = 'PUBLIC')
+				ORDER BY a.created_at, a.file_name
+				""")
+			.param("ids", family.keySet())
+			.param("publicOnly", publicOnly)
+			.query((rs, n) -> {
+				UUID message = rs.getObject(1, UUID.class);
+				File file = new File(rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5), rs.getInt(6));
+				return (message == null ? openingFiles.computeIfAbsent(rs.getObject(2, UUID.class), k -> new ArrayList<>())
+						: files.computeIfAbsent(message, k -> new ArrayList<>())).add(file);
+			})
+			.list();
 
 		List<Item> items = new ArrayList<>();
 		jdbc.sql("""
@@ -59,22 +86,11 @@ public class ConversationQueries {
 			.query((rs, n) -> {
 				UUID id = rs.getObject(1, UUID.class);
 				return items.add(new Item("opening-" + id, 0, "OPENING", "PUBLIC", "CUSTOMER", rs.getString(4),
-						rs.getString(2), rs.getTimestamp(3).toInstant(), List.of(), null, from(id, ticketId, family)));
+						rs.getString(2), rs.getTimestamp(3).toInstant(), openingFiles.getOrDefault(id, List.of()), null,
+						from(id, ticketId, family)));
 			})
 			.list();
 
-		Map<UUID, List<File>> files = new LinkedHashMap<>();
-		jdbc.sql("""
-				SELECT a.message_id, a.id, a.file_name, a.content_type, a.size_bytes FROM attachment a
-				JOIN ticket_message m ON m.id = a.message_id
-				WHERE m.ticket_id IN (:ids) AND (:publicOnly = false OR m.visibility = 'PUBLIC')
-				ORDER BY a.created_at, a.file_name
-				""")
-			.param("ids", family.keySet())
-			.param("publicOnly", publicOnly)
-			.query((rs, n) -> files.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>())
-				.add(new File(rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5))))
-			.list();
 
 		jdbc.sql("""
 				SELECT m.id, m.seq, m.ticket_id, m.visibility, m.author_kind, m.body, m.created_at,

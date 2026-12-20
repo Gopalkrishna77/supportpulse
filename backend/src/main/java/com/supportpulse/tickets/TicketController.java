@@ -74,7 +74,10 @@ class TicketController {
 			Instant createdAt, Instant updatedAt, Instant resolvedAt, Instant closedAt, int version, List<Event> events,
 			List<OtherTicket> otherTickets, List<String> nextStatuses, boolean canWork, boolean canAssign,
 			boolean canTake, boolean canHandBack, Instant firstRespondedAt, Ref mergedInto, List<Ref> mergedFrom,
-			List<ConversationQueries.Item> conversation, long lastSeq) {
+			List<ConversationQueries.Item> conversation, long lastSeq, Satisfaction satisfaction) {
+	}
+
+	record Satisfaction(String score, String comment, Instant at) {
 	}
 
 	record Queues(long mine, long unassigned, long myTeams, long open) {
@@ -248,7 +251,11 @@ class TicketController {
 				work && assigneeId == null && member.role().staff() && canJoin(member, (UUID) t.get("team_id")),
 				work && member.userId().equals(assigneeId), instant(t.get("first_responded_at")),
 				ref(t, "merged_into_id", "merged_into_number"), mergedFrom, conversations.conversation(id, false),
-				conversations.lastSeq(id));
+				conversations.lastSeq(id), jdbc.sql("SELECT score, comment, created_at FROM satisfaction WHERE ticket_id = :id")
+					.param("id", id)
+					.query((rs, n) -> new Satisfaction(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()))
+					.optional()
+					.orElse(null));
 	}
 
 	// ---- Changing ----

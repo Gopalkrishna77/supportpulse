@@ -105,7 +105,7 @@ function AcceptForm({ token, invitation }) {
         <TextField label="Email address" value={invitation.email} readOnly disabled />
         {existing ? (
           <>
-            <Alert tone="info">You already have an SupportPulse account. Enter its password to join.</Alert>
+            <Alert tone="info">You already have a SupportPulse account. Enter its password to join.</Alert>
             <TextField
               label="Password"
               type="password"

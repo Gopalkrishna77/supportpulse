@@ -41,19 +41,24 @@ export function fillPlaceholders(text, t, me) {
 }
 
 /** The whole conversation, oldest first, including tickets merged into this one. */
-export function ConversationCard({ t }) {
+export function ConversationCard({ t, filesAt = `/api/v1/tickets/${t.id}/attachments`, forCustomer = false }) {
   return (
-    <Card title="Conversation" description="Internal notes are only ever shown to your team.">
+    <Card
+      title="Conversation"
+      description={
+        forCustomer ? 'Everything you and our team have written.' : 'Internal notes are only ever shown to your team.'
+      }
+    >
       <ol className="space-y-4">
         {t.conversation.map((m) => (
-          <Message key={m.id} m={m} ticketId={t.id} />
+          <Message key={m.id} m={m} filesAt={filesAt} forCustomer={forCustomer} />
         ))}
       </ol>
     </Card>
   )
 }
 
-function Message({ m, ticketId }) {
+function Message({ m, filesAt, forCustomer }) {
   if (m.authorKind === 'SYSTEM') {
     return (
       <li className="rounded-lg border border-dashed border-line px-4 py-2 text-sm text-ink-soft">
@@ -69,7 +74,7 @@ function Message({ m, ticketId }) {
   return (
     <li className={`rounded-lg border px-4 py-3 ${style}`}>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <strong className="font-medium">{m.authorName}</strong>{' '}
+        <strong className="font-medium">{forCustomer && m.authorKind === 'CUSTOMER' ? 'You' : m.authorName}</strong>{' '}
         <span className="text-ink-soft">
           {internal ? 'added an internal note' : agent ? 'replied' : m.kind === 'OPENING' ? 'wrote' : 'replied'}
         </span>{' '}
@@ -79,7 +84,7 @@ function Message({ m, ticketId }) {
             Internal
           </Badge>
         )}
-        {m.fromTicket && <FromTicket from={m.fromTicket} />}
+        {m.fromTicket && !forCustomer && <FromTicket from={m.fromTicket} />}
         <time dateTime={m.at} className="ml-auto text-ink-soft">
           {formatDateTime(m.at)}
         </time>
@@ -90,7 +95,7 @@ function Message({ m, ticketId }) {
           {m.files.map((f) => (
             <li key={f.id}>
               <a
-                href={`/api/v1/tickets/${ticketId}/attachments/${f.id}`}
+                href={`${filesAt}/${f.id}`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-brand underline"
               >
                 <Paperclip aria-hidden="true" className="size-3.5" />

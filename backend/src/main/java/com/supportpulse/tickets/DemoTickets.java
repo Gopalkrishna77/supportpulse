@@ -48,6 +48,15 @@ public class DemoTickets {
 		conversation.addCustomerMessage(member.organizationId(), ticket, contact, body, List.of(), at);
 	}
 
+	/** A customer's rating of a resolved ticket, given at {@code at}. */
+	public void rating(CurrentMember member, Instant at, UUID ticket, UUID contact, String score, String comment) {
+		jdbc.sql("""
+				INSERT INTO satisfaction (ticket_id, organization_id, contact_id, score, comment, created_at)
+				VALUES (:ticket, :org, :contact, :score, :comment, :at)
+				""").param("ticket", ticket).param("org", member.organizationId()).param("contact", contact)
+			.param("score", score).param("comment", comment).param("at", java.sql.Timestamp.from(at)).update();
+	}
+
 	public void savedReply(CurrentMember lead, String title, String body) {
 		savedReplies.create(lead, new SavedReplyController.SavedReplyRequest(title, body, true));
 	}

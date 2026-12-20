@@ -60,6 +60,7 @@ function CustomerPage({ kind, fields, title, noun }) {
           />
           <Form key={record.data?.id ?? 'new'} kind={kind} fields={fields} record={record.data} />
           {!isNew && kind === 'companies' && <People company={record.data} />}
+          {!isNew && kind === 'contacts' && <PortalAccessCard contact={record.data} />}
           {!isNew && <Tickets filter={kind === 'companies' ? `company=${id}` : `requester=${id}`} />}
         </>
       )}
@@ -288,6 +289,51 @@ function Tickets({ filter }) {
           ))}
         </ul>
       )}
+    </Card>
+  )
+}
+
+/** Whether the person can sign in to the customer portal, with the actions the viewer may take. */
+function PortalAccessCard({ contact }) {
+  const queryClient = useQueryClient()
+  const p = contact.portal
+  const action = useMutation({
+    mutationFn: (path) => api(`/api/v1/contacts/${contact.id}/${path}`, { method: 'POST' }),
+    onSuccess: (result) => queryClient.setQueryData(['contacts', 'one', result.id], result),
+  })
+  return (
+    <Card title="Customer portal" className="mt-6">
+      {action.isError && (
+        <Alert tone="error" className="mb-3">
+          {action.error.message}
+        </Alert>
+      )}
+      <p className="text-sm">
+        {p.active
+          ? `${contact.fullName} can sign in to see and add to their own requests.`
+          : p.invitedAt
+            ? `Invited ${formatDateTime(p.invitedAt)}. The link works for 7 days.`
+            : `${contact.fullName} can’t sign in yet. An invitation lets them choose a password.`}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {p.canInvite && (
+          <Button
+            loading={action.isPending && action.variables === 'portal-invitation'}
+            onClick={() => action.mutate('portal-invitation')}
+          >
+            {p.invitedAt ? 'Send a new invitation' : 'Invite to the portal'}
+          </Button>
+        )}
+        {p.canRemove && (
+          <Button
+            variant="secondary"
+            loading={action.isPending && action.variables === 'portal-removal'}
+            onClick={() => action.mutate('portal-removal')}
+          >
+            {p.active ? 'Remove portal access' : 'Cancel the invitation'}
+          </Button>
+        )}
+      </div>
     </Card>
   )
 }

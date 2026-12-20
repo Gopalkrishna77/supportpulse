@@ -69,6 +69,17 @@ class DemoController {
 		accounts.signIn(owner, request, response);
 	}
 
+	record SwitchRequest(String to) {
+	}
+
+	/** In a demo only: look at the portal as the sample customer, or go back to the admin. */
+	@PostMapping("/api/v1/demo/switch")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void switchView(CurrentMember member, @org.springframework.web.bind.annotation.RequestBody SwitchRequest body,
+			HttpServletRequest request, HttpServletResponse response) {
+		accounts.switchTo(member, body.to() == null ? "" : body.to(), request, response);
+	}
+
 	/** Lets tests reset the per-address limit. */
 	void resetLimits() {
 		perAddress.resetAll();

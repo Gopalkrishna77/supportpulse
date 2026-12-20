@@ -95,6 +95,34 @@ public class DemoAccounts {
 				membership.getId(), role, expires);
 	}
 
+	/**
+	 * Lets a demo visitor look at the sandbox as another of its people: the admin or the sample
+	 * customer. Refused unless the signed-in person and the target are both demo people of the
+	 * same demo organisation, and the target is one of those two.
+	 */
+	@Transactional(readOnly = true)
+	public void switchTo(CurrentMember member, String to, HttpServletRequest request, HttpServletResponse response) {
+		if (!member.inDemo()) {
+			throw com.supportpulse.shared.ApiException.notFound("Page");
+		}
+		String role = switch (to) {
+			case "customer" -> "CUSTOMER";
+			case "admin" -> "ADMIN";
+			default -> throw com.supportpulse.shared.ApiException.badRequest("bad_target", "Choose the customer or the admin.");
+		};
+		UUID target = jdbc.sql("""
+				SELECT u.id FROM membership m JOIN app_user u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id
+				WHERE m.organization_id = :org AND m.role = :role AND m.status = 'ACTIVE' AND u.is_demo AND o.is_demo
+				ORDER BY m.created_at LIMIT 1
+				""")
+			.param("org", member.organizationId())
+			.param("role", role)
+			.query(UUID.class)
+			.optional()
+			.orElseThrow(() -> com.supportpulse.shared.ApiException.notFound("Demo person"));
+		sessions.signIn(target, member.organizationId(), request, response);
+	}
+
 	public void signIn(CurrentMember member, HttpServletRequest request, HttpServletResponse response) {
 		sessions.signIn(member.userId(), member.organizationId(), request, response);
 	}

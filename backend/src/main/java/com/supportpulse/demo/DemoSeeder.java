@@ -39,6 +39,24 @@ class DemoSeeder {
 			new DemoAccounts.Teammate("Grace Liu", Role.AGENT),
 			new DemoAccounts.Teammate("Oliver Brandt", Role.ANALYST));
 
+	/** Everyone with an account: the staff, and one customer for the portal. */
+	static final List<DemoAccounts.Teammate> PEOPLE = java.util.stream.Stream
+		.concat(STAFF.stream(), java.util.stream.Stream.of(new DemoAccounts.Teammate("Rosa Diaz", Role.CUSTOMER)))
+		.toList();
+
+	/** Ratings customers gave, by ticket subject. */
+	private static final Map<String, String[]> RATINGS = Map.of(
+			"Add a second front desk login", new String[] { "GOOD", "Quick and clear, thank you!" },
+			"Change appointment length", new String[] { "GOOD", null },
+			"Webhook retries", new String[] { "OKAY", "Took a while, but it works now." },
+			"App crashes when opening the schedule", new String[] { "GOOD", "Fixed the same day." },
+			"Deposit for long appointments", new String[] { "GOOD", null },
+			"Two-factor sign-in", new String[] { "GOOD", null },
+			"Charged twice this month", new String[] { "POOR", "I had to ask twice before the refund came through." },
+			"Online booking page down", new String[] { "OKAY", "Glad it's back, but we lost a morning of bookings." },
+			"Holiday closing dates", new String[] { "GOOD", "Exactly what I needed." },
+			"Former employee still has access", new String[] { "GOOD", "Thanks for acting so fast." });
+
 	private record Company(String name, String domain, String country, String[][] people) {
 	}
 
@@ -119,7 +137,7 @@ class DemoSeeder {
 					List.of("waitlist")),
 			new T("priya", "Bookings & calendar", "NORMAL", 60, "Sofia Rossi", "RESOLVED", "Change appointment length",
 					"Follow-up appointments should be 30 minutes, not 45. Where do I change this?", List.of()),
-			new T("ben", "Payments & payouts", "NORMAL", 70, "Lucas Moreau", "RESOLVED", "Refund a class pass",
+			new T("rosa", "Payments & payouts", "NORMAL", 70, "Lucas Moreau", "RESOLVED", "Refund a class pass",
 					"A client bought a 10-class pass by mistake. How do I refund it?", List.of("refund")),
 			new T("elena", "Billing & plans", "LOW", 76, "Grace Liu", "OPEN", "Annual billing discount",
 					"Is there a discount if we pay for the year instead of monthly?", List.of("pricing")),
@@ -175,7 +193,7 @@ class DemoSeeder {
 				new OrganizationProfile("Cloudharbor", "Cloudharbor Software Ltd", "support@cloudharbor.example",
 						"+44 20 7946 0500", "https://cloudharbor.example", null, "18 Wharf Lane", "Floor 4", "London",
 						null, "E14 5AB", "GB", "GBP", "Europe/London", "CH-"),
-				OWNER_NAME, STAFF, lifetime);
+				OWNER_NAME, PEOPLE, lifetime);
 		CurrentMember admin = sandbox.owner();
 		Map<String, CurrentMember> people = new HashMap<>(sandbox.teammates());
 		people.put(OWNER_NAME, admin);
@@ -220,6 +238,9 @@ class DemoSeeder {
 		tickets.savedReply(people.get("Marcus Webb"), "Calendar sync: reconnect",
 				"Hi {{customer.firstName}},\n\nPlease go to Settings > Integrations, choose Disconnect next to Google Calendar, then Connect again. Appointments from the last 30 days sync again within a few minutes.\n\n{{agent.firstName}}");
 
+		// ---- Rosa Diaz of Lakeside Yoga can sign in to the portal ----
+		customers.linkPortal(contacts.get("rosa"), sandbox.teammates().get("Rosa Diaz").userId());
+
 		// ---- Three weeks of tickets, each step at its own time ----
 		Instant now = Instant.now();
 		for (T t : TICKETS) {
@@ -237,6 +258,11 @@ class DemoSeeder {
 			CurrentMember worker = people.get(t.assignee());
 			tickets.assign(lead, at.plusSeconds(600), ticket, worker.userId());
 			finish(worker, ticket, contacts.get(t.requester()), at.plusSeconds(1800), t, now);
+			String[] rating = RATINGS.get(t.subject());
+			if (rating != null) {
+				tickets.rating(admin, earlier(at.plusSeconds(20 * 3600), now), ticket, contacts.get(t.requester()), rating[0],
+						rating[1]);
+			}
 		}
 		return admin;
 	}

@@ -53,6 +53,7 @@ class TeamService {
 
 	@Transactional(readOnly = true)
 	Page<MemberView> members(CurrentMember member, int page, int size) {
+		member.requireStaff();
 		return memberships.findMembers(member.organizationId(),
 				PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)));
 	}

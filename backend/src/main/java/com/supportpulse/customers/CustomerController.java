@@ -53,7 +53,12 @@ class CustomerController {
 	}
 
 	record ContactView(UUID id, String fullName, String email, String phone, String jobTitle, UUID companyId,
-			String companyName, String notes, boolean archived, Instant createdAt, boolean canEdit, boolean canArchive) {
+			String companyName, String notes, boolean archived, Instant createdAt, boolean canEdit, boolean canArchive,
+			Portal portal) {
+	}
+
+	/** Whether the person can sign in to the customer portal, and what the viewer may change about it. */
+	record Portal(boolean active, Instant invitedAt, boolean canInvite, boolean canRemove) {
 	}
 
 	private final CustomerService customers;
@@ -119,6 +124,18 @@ class CustomerController {
 	@PutMapping("/api/v1/contacts/{id}")
 	ContactView updateContact(CurrentMember member, @PathVariable UUID id, @Valid @RequestBody ContactRequest body) {
 		customers.updateContact(member, id, body);
+		return customers.contact(member, id);
+	}
+
+	@PostMapping("/api/v1/contacts/{id}/portal-invitation")
+	ContactView invite(CurrentMember member, @PathVariable UUID id) {
+		customers.invitePortal(member, id);
+		return customers.contact(member, id);
+	}
+
+	@PostMapping("/api/v1/contacts/{id}/portal-removal")
+	ContactView removePortal(CurrentMember member, @PathVariable UUID id) {
+		customers.removePortal(member, id);
 		return customers.contact(member, id);
 	}
 

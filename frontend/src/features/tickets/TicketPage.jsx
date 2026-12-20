@@ -306,6 +306,15 @@ function RequesterCard({ t }) {
           </Link>
         )}
       </p>
+      {t.satisfaction && (
+        <p className="mt-4 text-sm">
+          <span className="font-semibold">Their rating:</span>{' '}
+          <Badge tone={t.satisfaction.score === 'GOOD' ? 'good' : t.satisfaction.score === 'POOR' ? 'bad' : 'neutral'}>
+            {{ GOOD: 'Good', OKAY: 'Okay', POOR: 'Poor' }[t.satisfaction.score]}
+          </Badge>
+          {t.satisfaction.comment && <span className="block text-ink-soft">“{t.satisfaction.comment}”</span>}
+        </p>
+      )}
       {t.otherTickets.length > 0 && (
         <>
           <h3 className="mt-4 mb-2 text-sm font-semibold">Their other tickets</h3>

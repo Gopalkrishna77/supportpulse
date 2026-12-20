@@ -65,6 +65,12 @@ export function describeAuditEvent({ action, details = {} }) {
       return `changed the shared reply “${details.title}”`
     case 'saved_reply.deleted':
       return `deleted the shared reply “${details.title}”`
+    case 'portal.invited':
+      return `invited ${details.name} to the customer portal`
+    case 'portal.removed':
+      return `removed ${details.name}’s portal access`
+    case 'portal.ticket_created':
+      return `raised ${details.number} in the customer portal`
     case 'company.created':
       return `added the company ${details.name}`
     case 'company.updated':

@@ -41,7 +41,7 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
 	@Query("""
 			select new com.supportpulse.identity.MemberView(m.id, u.id, u.fullName, u.email, m.role, m.status, m.createdAt)
 			from Membership m join AppUser u on u.id = m.userId
-			where m.organizationId = :organizationId
+			where m.organizationId = :organizationId and m.role <> com.supportpulse.identity.Role.CUSTOMER
 			order by m.status asc, lower(u.fullName) asc
 			""")
 	Page<MemberView> findMembers(UUID organizationId, Pageable pageable);
@@ -71,6 +71,7 @@ interface InvitationRepository extends JpaRepository<Invitation, UUID> {
 	@Query("""
 			select i from Invitation i
 			where i.organizationId = :organizationId and i.acceptedAt is null and i.revokedAt is null
+			  and i.role <> com.supportpulse.identity.Role.CUSTOMER
 			order by i.createdAt desc
 			""")
 	List<Invitation> findAllOpen(UUID organizationId);

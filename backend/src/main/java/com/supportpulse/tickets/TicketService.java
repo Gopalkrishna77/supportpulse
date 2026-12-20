@@ -168,6 +168,73 @@ public class TicketService {
 		return id;
 	}
 
+	/**
+	 * A request a customer raised in the portal. Their own contact is the requester; the category,
+	 * if they chose one, sends it to its team. Returns the ticket, or the one already made with
+	 * this key.
+	 */
+	@Transactional
+	public UUID createForCustomer(UUID organizationId, UUID contactId, UUID userId, String subject, String description,
+			UUID categoryId, String key, Instant now) {
+		UUID existing = jdbc.sql("SELECT id FROM ticket WHERE organization_id = :org AND idempotency_key = :key")
+			.param("org", organizationId)
+			.param("key", key)
+			.query(UUID.class)
+			.optional()
+			.orElse(null);
+		if (existing != null) {
+			return existing;
+		}
+		UUID team = null;
+		if (categoryId != null) {
+			Map<String, Object> category = jdbc.sql("""
+					SELECT c.id, t.id AS team FROM ticket_category c LEFT JOIN team t ON t.id = c.team_id AND t.archived_at IS NULL
+					WHERE c.id = :id AND c.organization_id = :org AND c.archived_at IS NULL
+					""").param("id", categoryId).param("org", organizationId).query().listOfRows().stream().findFirst()
+				.orElseThrow(() -> ApiException.field(HttpStatus.BAD_REQUEST, "unknown_category", "categoryId",
+						"Choose a topic from the list."));
+			team = (UUID) category.get("team");
+		}
+		UUID company = jdbc.sql("SELECT company_id FROM contact WHERE id = :id").param("id", contactId)
+			.query(UUID.class).optional().orElse(null);
+		String prefix = jdbc.sql("SELECT ticket_prefix FROM organization WHERE id = :org")
+			.param("org", organizationId)
+			.query(String.class)
+			.single();
+		int sequence = jdbc.sql("""
+				INSERT INTO ticket_sequence (organization_id, next_value) VALUES (:org, 1002)
+				ON CONFLICT (organization_id) DO UPDATE SET next_value = ticket_sequence.next_value + 1
+				RETURNING next_value - 1
+				""").param("org", organizationId).query(Integer.class).single();
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO ticket (id, organization_id, number, subject, description, status, priority, channel,
+				                    requester_id, company_id, category_id, team_id, idempotency_key, created_by, created_at,
+				                    updated_at)
+				VALUES (:id, :org, :number, :subject, :description, 'NEW', 'NORMAL', 'PORTAL', :requester, :company,
+				        :category, :team, :key, :user, :now, :now)
+				""")
+			.param("id", id)
+			.param("org", organizationId)
+			.param("number", prefix + sequence)
+			.param("subject", subject.strip())
+			.param("description", description.strip())
+			.param("requester", contactId)
+			.param("company", company)
+			.param("category", categoryId)
+			.param("team", team)
+			.param("key", key)
+			.param("user", userId)
+			.param("now", Timestamp.from(now))
+			.update();
+		jdbc.sql("""
+				INSERT INTO ticket_event (organization_id, ticket_id, actor_id, kind, from_value, to_value, created_at)
+				VALUES (:org, :ticket, :actor, 'CREATED', NULL, 'PORTAL', :now)
+				""").param("org", organizationId).param("ticket", id).param("actor", userId)
+			.param("now", Timestamp.from(now)).update();
+		return id;
+	}
+
 	// ---- Changing ----
 
 	/** Changes any of status, priority, category, team, tags and subject. Unset fields stay as they are. */
