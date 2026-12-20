@@ -6,6 +6,9 @@ test('a customer answers in the portal, rates the help, and staff see both', asy
   await page.getByRole('button', { name: 'Try the live demo' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome, Demo' })).toBeVisible({ timeout: 30_000 })
 
+  // Switching sides asks for nothing the customer may not see.
+  const refused = []
+  page.on('response', (r) => r.status() === 403 && refused.push(r.url()))
   await page.getByRole('button', { name: 'See the customer portal as Rosa Diaz' }).click()
   await expect(page.getByRole('heading', { name: 'My requests' })).toBeVisible()
   await expect(page.getByText('Waiting for your reply')).toBeVisible()
@@ -50,4 +53,5 @@ test('a customer answers in the portal, rates the help, and staff see both', asy
   await page.getByRole('link', { name: 'Claire Dubois' }).click()
   await page.getByRole('button', { name: 'Invite to the portal' }).click()
   await expect(page.getByRole('region', { name: 'Customer portal' })).toContainText('Invited')
+  expect(refused).toEqual([])
 })

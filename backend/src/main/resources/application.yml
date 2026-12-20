@@ -1,6 +1,9 @@
 spring:
   application:
     name: supportpulse-api
+  autoconfigure:
+    # Sign-in is our own (identity/); this would invent an unused default user and log its password.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   config:
     # Local settings live in backend/.env (git-ignored). Real environment variables win.
     import: "optional:file:.env[.properties]"

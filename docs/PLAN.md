@@ -3,8 +3,8 @@
 Status: **agreed** · 19 December 2026
 
 ## Now
-- **Stage:** milestone 8 (analytics and dashboard) done
-- **Next action:** milestone 9, launch (deployment, guide, case study, portfolio entry)
+- **Stage:** launched at https://supportpulse-demo.netlify.app (milestone 9)
+- **Next action:** portfolio entry and wake-up time; then project 4, VendorFlow
 
 ## Milestones
 
@@ -86,6 +86,8 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-20 | No figures per person. Agents see their own teams only |
 | 2026-12-20 | The ticket export leaves out customer names and what customers wrote |
 | 2026-12-20 | The demo's older tickets are written in batches with a fixed random seed, with the same rows the app would leave |
+| 2026-12-20 | The server keeps one demo prepared, because filling one takes longer than a visitor, or Netlify's proxy, will wait |
+| 2026-12-20 | Hosting: own Netlify site, Render service and Neon project, all free; deploys are started by hand after GitHub's checks pass |
 | 2026-12-19 | Nothing from the user's former employer is used: no code, data, customers or business rules |
 
 ## Accounts needed
@@ -105,3 +107,4 @@ GitHub, Netlify, Render and Neon: all already set up. SupportPulse gets its own 
 | 2026-12-20 | Milestone 6: signed inbound email webhook with duplicate guard, threading, follow-ups, automatic-reply handling and rate limits; threading headers and acknowledgements on outgoing email; simulated inbox and log of received email; agent availability; assignment rules per team; Assignee away queue; sample emails in the demo | 114 back-end, 42 front-end and 10 browser tests passed locally, including the same email delivered four times at once, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | No adapter for a real email provider yet |
 | 2026-12-20 | Milestone 7: articles with drafts, publishing, versions and take-down; help centre with search and feedback in the portal; suggested articles for customers and agents; classification rules with suggestions agents accept in part; demo with 7 published articles, a draft and five rules | 120 back-end, 48 front-end and 11 browser tests passed locally, including drafts never reaching customers, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | Search works in English only |
 | 2026-12-20 | Milestone 8: analytics by week and team (created, resolved, open, in time, typical times, reopened, ratings, categories) with definitions, six charts with table views, and two CSV exports; dashboard with tickets needing attention and the last 4 weeks; six months of demo history | 124 back-end, 50 front-end and 12 browser tests passed locally, including every figure against a hand count, and accessibility on the new pages in light and dark mode; screens checked on desktop and phone | Opening a demo writes about 300 tickets; check how long it takes on the free server in milestone 9 |
+| 2026-12-20 | Milestone 9: launched on Neon, Render and Netlify; a demo opens in about 2 s because one is kept ready (preparing one takes about 10 s); live checks of the webhook (signed, repeated, forged, too large), sign-in limit with faked addresses, cookies, security headers and CSV; every endpoint walked by a test; backup restored and matched exactly; guide, deployment notes and case study | 127 back-end, 51 front-end and 12 browser tests; all 5 GitHub checks green | Wake-up time still to measure |

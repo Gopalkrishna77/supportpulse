@@ -1,9 +1,7 @@
 # Deploys the latest commit on GitHub's main branch to Render and waits for it to go live.
 # Check that GitHub's checks passed first. Needs RENDER_API_KEY in .env.deploy.
 $ErrorActionPreference = 'Stop'
-# Filled in when SupportPulse's Render service is created (milestone 9).
-$service = ''
-if (-not $service) { throw 'SupportPulse has no Render service yet.' }
+$service = 'srv-dcjtegrtqb8s73f6vpng'
 $line = Get-Content (Join-Path $PSScriptRoot '..\.env.deploy') | Where-Object { $_ -like 'RENDER_API_KEY=*' }
 $headers = @{ Authorization = 'Bearer ' + $line.Substring('RENDER_API_KEY='.Length).Trim() }
 $url = "https://api.render.com/v1/services/$service/deploys"

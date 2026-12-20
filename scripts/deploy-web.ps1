@@ -1,10 +1,8 @@
 # Builds the web app and publishes it to Netlify. Needs "npx netlify login" once.
-# The API deploys itself: Render follows the main branch after GitHub's checks pass.
+# The API is separate: scripts/deploy-api.ps1.
 $ErrorActionPreference = 'Stop'
-# Filled in when SupportPulse's Render service and Netlify site are created (milestone 9).
-$env:VITE_API_ORIGIN = ''
-$site = ''
-if (-not $site -or -not $env:VITE_API_ORIGIN) { throw 'SupportPulse has no Netlify site yet.' }
+$env:VITE_API_ORIGIN = 'https://supportpulse-api.onrender.com'
+$site = 'a7d96f43-bbd2-44b7-bb7d-5f5dfef772d2'
 $frontend = Join-Path $PSScriptRoot '..\frontend'
 $out = Join-Path ([IO.Path]::GetTempPath()) 'supportpulse-web'
 

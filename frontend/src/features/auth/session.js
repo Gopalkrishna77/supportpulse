@@ -26,7 +26,7 @@ export function can(me, permission) {
 }
 
 /** Cached data that belongs to a person or organisation (everything but who is signed in and server status). */
-const accountData = { predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'status' }
+export const accountData = { predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'status' }
 
 /**
  * Stores a fresh sign-in. Other cached data is reset rather than removed: removing a query that
